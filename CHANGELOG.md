@@ -1,4 +1,6 @@
 # Changelog
+## V0.11
+Rebalance chase (green 64–70%, others 72–78% of max); red mutant toddler in overalls; Adam wears backward cap and white shirt, carries beer. Procedural art remains. Mocked startup and green chase recovery test passed.
 ## V0.10
 Fix V0.9 JavaScript syntax error; full-width layout; replace grabs with front/back flips, animated whole-rider rotation. Syntax and mocked canvas smoke test passed; Android pending.
 ## V0.9
