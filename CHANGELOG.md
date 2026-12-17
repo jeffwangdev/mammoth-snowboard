@@ -1,4 +1,6 @@
 # Changelog
+## V0.9
+Adult cartoon-inspired rider and mutant baby art; animated monster limbs; earlier and faster chase; web app manifest and icon. Phone testing pending.
 ## V0.8
 Renamed Adam's Dadchlelor Party Escape. Wider trails (65%), 2.5x lengths, faster green starts, airborne edge assistance, ramp-linked airborne rings replacing coins, method/Indy/tail grabs, Babyzilla chase after 58% or 1200m endless. New score category due to changed scoring. Android testing pending.
 ## V0.7
