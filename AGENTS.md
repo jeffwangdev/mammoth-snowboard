@@ -30,3 +30,6 @@ Fix startup regression, prioritize full-width mobile layout. Replace grabs with 
 
 ## V0.11
 User supplied character references: Adam is the man holding beer, backward light cap, white shirt, dark shorts. Baby red alien toddler, brown hair, yellow shirt, blue overalls, extra appendages. Preserve beer prop. Chase must allow recovery with clean riding. Sprite artwork still pending.
+
+## V0.12
+Prevent gameplay zoom, faster downhill speeds, snow motion cues, recognizable backward brown/gold Padres-inspired SD cap. Preserve drag steering and relative chase balance. Account for low frame rate with bounded simulation substeps.
