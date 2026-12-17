@@ -24,3 +24,6 @@ Title is Adam's Dadchlelor Party Escape (user spelling). Wider courses, longer r
 
 ## V0.9
 User requested adult sci-fi cartoon aesthetic, nervous Jerry-inspired Adam, scarier mutant baby and harder chase. Chase starts at 45% or 900m endless; speed 89–96% of trail max. Keep approved steering.
+
+## V0.10
+Fix startup regression, prioritize full-width mobile layout. Replace grabs with front/back flips. Next art milestone: actual character sprites with consistent poses and animation frames. Run syntax and startup smoke checks before commits.
