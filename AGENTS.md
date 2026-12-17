@@ -18,3 +18,6 @@ Standalone HTML/CSS/JS, mobile responsive. Menu must scroll naturally and show a
 
 ## Future
 Real trail geometry/elevation from appropriately licensed sources, connected lift/trail network, branching intersections, ride lifts again, terrain parks/rails, varied terrain, PWA offline/home screen, audio. Prioritize playability over feature count. No exact map reproduction without checking rights.
+
+## V0.8 feedback and decisions
+Title is Adam's Dadchlelor Party Escape (user spelling). Wider courses, longer runs, faster green starts, airborne rings instead of coins, additional grabs, giant baby yeti chase. Preserve steering. Chase starts 58% through finite routes or 1200m endless. V0.8 scores separate from older scores. Test ring alignment and chase balance on phone.
