@@ -1,4 +1,6 @@
 # Changelog
+## V0.10
+Fix V0.9 JavaScript syntax error; full-width layout; replace grabs with front/back flips, animated whole-rider rotation. Syntax and mocked canvas smoke test passed; Android pending.
 ## V0.9
 Adult cartoon-inspired rider and mutant baby art; animated monster limbs; earlier and faster chase; web app manifest and icon. Phone testing pending.
 ## V0.8
