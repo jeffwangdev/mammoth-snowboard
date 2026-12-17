@@ -6,4 +6,4 @@ const TRAILS=[
 ['Eagle Express 15','Sleepy Hollow','Eagle Lodge','🟢',1250,270,365,180,1800,250],
 ['Upper Panorama Gondola','Cornice Bowl','McCoy Station','◆',1800,475,285,130,1450,175],
 ['Endless Freeride','Backcountry arcade','','∞',Infinity,305,355,165,1550,210]
-].map(([lift,name,base,icon,len,max,width,amp,wave,gap])=>({lift,name,base,icon,len,max,width,amp,wave,gap}));
+].map(([lift,name,base,icon,len,max,width,amp,wave,gap])=>({lift,name,base,icon,len:len*2.5,max:icon==='🟢'?Math.max(max,310):max,width:Math.round(width*1.65),amp:amp*1.1,wave:wave*1.25,gap}));
