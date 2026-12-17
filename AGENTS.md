@@ -21,3 +21,6 @@ Real trail geometry/elevation from appropriately licensed sources, connected lif
 
 ## V0.8 feedback and decisions
 Title is Adam's Dadchlelor Party Escape (user spelling). Wider courses, longer runs, faster green starts, airborne rings instead of coins, additional grabs, giant baby yeti chase. Preserve steering. Chase starts 58% through finite routes or 1200m endless. V0.8 scores separate from older scores. Test ring alignment and chase balance on phone.
+
+## V0.9
+User requested adult sci-fi cartoon aesthetic, nervous Jerry-inspired Adam, scarier mutant baby and harder chase. Chase starts at 45% or 900m endless; speed 89–96% of trail max. Keep approved steering.
