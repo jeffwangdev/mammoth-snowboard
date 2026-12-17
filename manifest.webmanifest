@@ -1,0 +1,17 @@
+{
+  "name": "Adam's Dadchlelor Party Escape",
+  "short_name": "Dadchlelor Escape",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#dcebf2",
+  "theme_color": "#173d50",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
