@@ -1,4 +1,6 @@
 # Changelog
+## V0.12
+Disable accidental zoom; green/blue max speed +40%, other routes +25%; fixed-step catch-up for slower frame rates; moving snow texture, slightly increased obstacle spacing; brown backward SD cap. Mocked startup and all-trail render smoke checks passed.
 ## V0.11
 Rebalance chase (green 64–70%, others 72–78% of max); red mutant toddler in overalls; Adam wears backward cap and white shirt, carries beer. Procedural art remains. Mocked startup and green chase recovery test passed.
 ## V0.10
