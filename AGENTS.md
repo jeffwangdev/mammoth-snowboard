@@ -27,3 +27,6 @@ User requested adult sci-fi cartoon aesthetic, nervous Jerry-inspired Adam, scar
 
 ## V0.10
 Fix startup regression, prioritize full-width mobile layout. Replace grabs with front/back flips. Next art milestone: actual character sprites with consistent poses and animation frames. Run syntax and startup smoke checks before commits.
+
+## V0.11
+User supplied character references: Adam is the man holding beer, backward light cap, white shirt, dark shorts. Baby red alien toddler, brown hair, yellow shirt, blue overalls, extra appendages. Preserve beer prop. Chase must allow recovery with clean riding. Sprite artwork still pending.
