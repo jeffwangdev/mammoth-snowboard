@@ -1,4 +1,6 @@
 # Changelog
+## V0.8
+Renamed Adam's Dadchlelor Party Escape. Wider trails (65%), 2.5x lengths, faster green starts, airborne edge assistance, ramp-linked airborne rings replacing coins, method/Indy/tail grabs, Babyzilla chase after 58% or 1200m endless. New score category due to changed scoring. Android testing pending.
 ## V0.7
 Standalone port; normal scrolling lift menu, viewport-sized play area, separate source files, local records, small drag increments accumulate, steering resumes after landing. Simplified procedural graphics compared with V0.6; mobile testing pending.
 ## V0.6
