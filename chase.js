@@ -138,11 +138,11 @@ function drawSpray(t) {
   const progress = reducedFX.matches ? 1 : 1 - (1 - Math.min(t / 0.16, 1)) ** 3;
   const span = 42 + 162 * progress;
   const height = span * 0.92;
-  const top = 2 - height * 225 / 360;
+  const top = -4 - height * 225 / 360;
   g.save();
   g.globalAlpha *= clamp((0.28 - t) / 0.12, 0, 1);
-  g.drawImage(biteArt.spray, 0, 0, 270, 360, -12 - span, top, span, height);
-  g.drawImage(biteArt.spray, 270, 0, 270, 360, 12, top, span, height);
+  g.drawImage(biteArt.spray, 0, 0, 270, 360, -15 - span, top, span, height);
+  g.drawImage(biteArt.spray, 270, 0, 270, 360, 15, top, span, height);
   g.restore();
 }
 
@@ -158,7 +158,7 @@ function drawBloodDrops(t, near) {
     const vy = (near ? 115 : -45) - (i * 157) % (near ? 240 : 330);
     const radius = (near ? 3 : 1.5) + i % 3;
     g.save();
-    g.translate(side * 16 + vx * t, -31 + vy * t + 385 * t * t);
+    g.translate(side * 16 + vx * t, -37 + vy * t + 385 * t * t);
     g.rotate(Math.atan2(vy + 770 * t, vx));
     oval(0, 0, radius * 1.85, radius, near ? '#d20a1d' : '#880722');
     g.restore();

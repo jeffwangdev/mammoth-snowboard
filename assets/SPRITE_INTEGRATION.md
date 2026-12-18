@@ -47,3 +47,7 @@ The 1536 × 1024 wipeout sheet uses alpine/right2.png, alpine/center.png and wip
 ## V0.25
 
 The backside tumble uses the first two rear poses in stances.webp, then the inverted body in wipeout/2.png, then the landing from stances.webp. The head comes from wipeout/0.png. The outline in sprites.js excludes nearby motion lines, the sleeve and the can. The cap and scared expression rotate as one piece. Keep the snowboard across the slope and move the rider and shadow down the screen with crashSlide().
+
+## V0.28
+
+GPT Image used the supplied doll reference and the original four-expression infant artwork to create doll.webp. The 1254 × 1254 transparent sheet contains the chase, open mouth, bite and giggle in reading order. All four 627 px cells share the open mouth anchor at (317, 508). The clenched teeth sit four display pixels higher. The recap still crops the lower-right cell. The jointed snowsuit, bow tie, hands and boots are drawn in babyzilla.js.

@@ -1,6 +1,6 @@
 # Gameplay quick reference
 
-V0.27 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
+V0.28 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
 
 | Area | Source | Behavior |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ V0.27 runs as classic scripts in the order listed at the end of index.html. Edit
 - The hand closes after 0.14 seconds. A skier or mammoth must have passed Adam by at least 16 downhill pixels and be within 108 pixels of the chosen shoulder at both approach and contact. Targets within 42 pixels of center must be reachable by both hands. The grip uses the current skier pose or mammoth jump and sway.
 - Her sleeves extend up to 74 pixels. She leans into longer grabs while keeping the 108-pixel range. The wire and gondolas switch layers together when the crossing at her lateral position passes her feet.
 - Babyzilla releases at 0.41 seconds, bites at 0.76 seconds and finishes giggling at 1.27 seconds. A new grab can start 0.16 seconds after the bite. The rider catch freezes play and stretches the sequence to 1.70 seconds. Reduced motion suppresses the zoom, spin, recoil and flying droplets.
-- V0.27 keeps the V0.21 run format and ruleset 1 for shared scores.
+- V0.28 keeps the V0.21 run format and ruleset 1 for shared scores.
 
 ## Camera and trail
 
@@ -50,4 +50,4 @@ For other obstacles, airborne checks and browsers that block canvas reads, the g
 
 Signs and groomers alternate every 1830 pixels starting at 180. Each gets a fixed position on a clear side of the trail, away from the station and finish. The drawing and hit test use the same object. A struck obstacle draws behind the rider during the tumble.
 
-A missing obstacle sprite cannot cause a crash. Rocks are drawn directly. At 20 units of air or higher only towers remain solid. Ramps and rings use their own 55-pixel horizontal reach. Forest layers, lodge artwork and mammoths are decorative.
+A missing obstacle sprite cannot cause a crash. Rocks are drawn directly. At 20 units of air or higher only towers remain solid. Ramp chevrons point down the screen toward the landing. Ramps and rings use their own 55-pixel horizontal reach. Forest layers, lodge artwork and mammoths are decorative.

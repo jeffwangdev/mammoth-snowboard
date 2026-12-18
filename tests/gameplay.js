@@ -159,6 +159,18 @@
     check(!touchesHazard({ x, z: world, type }), 'invisible ' + type);
     alpine.set(key, image);
   }
+  // Both ramp chevrons point downhill, including the muted ones after takeoff.
+  for (const used of [false, true]) {
+    obj({ type: 'ramp', x, z: world, used });
+    const painted = (dx, dy) => {
+      const rgb = g.getImageData(W / 2 + dx, P + dy, 1, 1).data;
+      return Math.min(rgb[0], rgb[1], rgb[2]) < 210;
+    };
+    for (const tip of [-16, -2]) {
+      check(painted(0, tip) && !painted(0, tip - 8), 'uphill ramp tip');
+      check(painted(-14, tip - 8) && painted(14, tip - 8), 'missing ramp chevron');
+    }
+  }
   add(6, x + 50, 'ramp');
   update(0.02);
   check(air > 0, 'ramp width');

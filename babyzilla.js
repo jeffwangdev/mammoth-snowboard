@@ -6,9 +6,10 @@ const gripAt = 0.14, releaseAt = 0.41, snapAt = 0.76, mealDuration = 1.27;
 const catchPace = 1.34, catchDuration = mealDuration * catchPace;
 const reducedFX = matchMedia('(prefers-reduced-motion: reduce)');
 const biteArt = {};
-const biteReady = Promise.all(['girl', 'chase', 'spray'].map(async (name) => {
+const biteFiles = { girl: 'doll.webp', spray: 'spray.png' };
+const biteReady = Promise.all(Object.entries(biteFiles).map(async ([name, file]) => {
   const image = new Image();
-  image.src = 'assets/sprites/babyzilla/' + name + (name === 'spray' ? '.png' : '.webp');
+  image.src = 'assets/sprites/babyzilla/' + file;
   try {
     await image.decode();
     biteArt[name] = image;
@@ -215,10 +216,10 @@ function drawHand({ side, hand, grip }, foreground) {
   g.translate(hand.x, hand.y);
   g.scale(side * 0.82, 0.82);
   g.rotate(0.24);
-  const skin = '#ffbe99';
+  const skin = '#ffd2bb';
   if (!foreground) {
     oval(0, 1, 21, 20, outline);
-    oval(0, 1, 18, 17, '#e98b73');
+    oval(0, 1, 18, 17, '#d88e81');
     oval(1, -2, 17, 15, skin);
     // Spread, then curl the fingers across the held sprite.
     for (let i = -1; i <= 1; i++) {
@@ -259,17 +260,12 @@ function drawSnowsuit(stride, recoil, phase, pose, lean, elapsed) {
   oval(0, 13, 31, 35, '#fff2da');
   for (const side of [-1, 1]) line(0, 36, side * 7, 28, '#ef3576', 11);
 
-  // The open mouth is at (320,492) in its 627 px cell.
+  // Register all four expressions to the open mouth at (317, 508).
   g.save();
   g.translate(0, -33 - recoil * 9);
   if (!reducedFX.matches) g.rotate(phase === 0 ? stride * 0.065 + (pose ? snack.side * 0.12 : 0) : recoil * 0.12);
-  if (phase === 0 && biteArt.chase) {
-    g.drawImage(biteArt.chase, -86, -138, 169, 169);
-  } else {
-    const cell = phase || 3; // Fall back to the giggle while the smile loads.
-    g.drawImage(biteArt.girl, (cell % 2) * 627, Math.floor(cell / 2) * 627, 627, 627,
-      -96, -147.6, 188.1, 188.1);
-  }
+  g.drawImage(biteArt.girl, (phase % 2) * 627, Math.floor(phase / 2) * 627, 627, 627,
+    -95.1, -152.4, 188.1, 188.1);
   if (phase === 2) drawSpray(elapsed);
   g.restore();
 

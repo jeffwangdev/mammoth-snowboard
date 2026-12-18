@@ -1,5 +1,11 @@
 # Changelog
 
+## V0.28 — Babyzilla’s new stare
+
+Babyzilla has a fixed smile, one black eye and one icy blue eye. Her pink hair ribbon and bow tie, snowsuit and human limbs stay with her through the chase. The new expressions carry through the grab, bite and caught recap.
+
+Both arrows on every ramp now point downhill. Jump timing and scoring stay the same.
+
 ## V0.27 — Close passes
 
 Grounded collisions with Mammoth signs, lift poles and other skiers now follow the visible rider and obstacle shapes. Adam's reach changes with his stance and each skier's lean matters. Skiers also keep clear of lift poles and signs as they move.

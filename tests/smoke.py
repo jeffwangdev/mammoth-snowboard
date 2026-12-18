@@ -29,6 +29,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     assert ev("riderReady") and all(ev("wipeoutReady")) and all(ev("resortReady"))
     ev("artworkReady")
     assert all(ev("biteReady"))
+    assert ev("biteArt.girl.src.endsWith('doll.webp') && biteArt.girl.naturalHeight === 1254")
     assert page.locator("#extras, #routes").count() == 0
     assert ev("realRuns.length === 13 && realRuns.every(t => pins.some(([id]) => t.pin===id))")
     assert page.locator(".pin").count() == 10

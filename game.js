@@ -676,10 +676,10 @@ function obj(o) {
         line(pole, -54, pole + side * 7, -51 + flap * 0.4, '#ffcd72', 2);
       }
       for (let i = 0; i < 2; i++) {
-        const ty = -6 - 14 * i;
+        const ty = -24 + 14 * i;
         const color = o.used ? '#76aac6' : i === Math.floor(rideTime * 5) % 2 ? '#f06b32' : '#ffba55';
-        line(-15, ty, 0, ty - 6, color, 4);
-        line(0, ty - 6, 15, ty, color, 4);
+        line(-15, ty, 0, ty + 8, color, 4);
+        line(0, ty + 8, 15, ty, color, 4);
       }
       line(-32, 5, 32, 5, '#e78943', 5);
       break;

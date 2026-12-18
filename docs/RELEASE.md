@@ -8,7 +8,7 @@ python3 tests/smoke.py
 git diff --check
 ```
 
-The browser suite serves an ephemeral localhost site. It exercises art loading, ten pins, the lift animation, skip, reduced motion, pause, retry and score storage. It checks portrait layouts from 320 × 568 through 430 × 932 and landscape at 667 × 375 and 844 × 390. Wide portrait checks at 591 × 1096, 768 × 1024 and 980 × 1840 cover the map width, recap size and action buttons. tests/gameplay.js runs inside that browser. It isolates steering from random hazards to test mapped completion, all three station choices, downhill dot progress, gondola layering, sign placement, skier drift, visible contact and clear passes on both sides of all seven rider stances, jump clearance, all seven directional sprites, downhill travel for all three crash styles, spray placement, offscreen chase entry with both current and fallback art, chase recovery, arm reach at pickup, missed swipes, throw trajectories, rider catches and meal counts.
+The browser suite serves an ephemeral localhost site. It exercises art loading, ten pins, the lift animation, skip, reduced motion, pause, retry and score storage. It checks portrait layouts from 320 × 568 through 430 × 932 and landscape at 667 × 375 and 844 × 390. Wide portrait checks at 591 × 1096, 768 × 1024 and 980 × 1840 cover the map width, recap size and action buttons. tests/gameplay.js runs inside that browser. It isolates steering from random hazards to test mapped completion, all three station choices, downhill dot progress, gondola layering, sign placement, skier drift, visible contact and clear passes on both sides of all seven rider stances, jump clearance, downhill chevrons on fresh and used ramps, all seven directional sprites, downhill travel for all three crash styles, spray placement, offscreen chase entry with both current and fallback art, chase recovery, arm reach at pickup, missed swipes, throw trajectories, rider catches and meal counts.
 
 The smoke test forces local mode even when a project is configured. For shared ranking, offline retry and access checks, run the [Firebase integration test](FIREBASE.md#local-integration-test).
 
@@ -16,7 +16,7 @@ The smoke test forces local mode even when a project is configured. For shared r
 
 1. Start at Chair 23. Verify the map and ride button are easy to tap. Check dragging, reversing, releasing and jumping.
 2. Finish at McCoy on the left. Replay through the green lane and check that the score continues.
-3. Ride Panorama → Full Road Runner. Hold a long traverse and watch the rider stay centered. Pass a tree closely, then hit a rock directly. Compare falls on both turns and while riding straight. Check the smile, bite and close-up when caught.
+3. Ride Panorama → Full Road Runner. Hold a long traverse and watch the rider stay centered. Pass a tree closely, then hit a rock directly. Compare falls on both turns and while riding straight. Check the mismatched eyes, pink bows, bite and caught recap.
 4. Check the result buttons, score and all eight stats. Rotate the phone and try the installed PWA. Record real hardware results separately from browser emulation.
 
 ## GitHub Pages
