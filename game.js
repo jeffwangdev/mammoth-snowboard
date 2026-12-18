@@ -33,7 +33,7 @@ let records = {};
 try {
   records = JSON.parse(localStorage.getItem('mammoth-v08-records') || '{}');
 } catch {}
-let r = TRAILS[0],
+let r = selected,
   state = 'menu',
   x,
   vx,
@@ -63,12 +63,7 @@ let r = TRAILS[0],
   steer = null;
 const gestures = new Map();
 function center(z) {
-  if (r.line) return routeSample(z, 'offset');
-  if (r.station) {
-    const delta = z - r.station / 0.14;
-    z = r.station / 0.14 - 400 + Math.sign(delta) * Math.max(0, Math.abs(delta) - 400);
-  }
-  return 300 + r.amp * (0.72 * Math.sin((z / r.wave) * 2 * Math.PI) + 0.65 * Math.sin((z / r.wave) * 3.1));
+  return routeSample(z, 'offset');
 }
 function width(z) {
   return (r.width + 465) * (0.9 + 0.1 * Math.cos(z / 550));
@@ -163,8 +158,7 @@ function populate() {
       ww = width(next) / 2,
       k = Math.random(),
       type = k < 0.23 ? 'ramp' : k < 0.42 ? 'coin' : k < 0.65 ? 'skier' : k < 0.84 ? 'rock' : 'tree';
-    if ((r === TRAILS[0] || r.name === 'Holiday') && type === 'rock') type = 'ramp';
-    if (r.name === 'Dragons Tail' && type === 'rock') type = 'tree';
+    if (r.name === 'Holiday' && type === 'rock') type = 'ramp';
     let xx = cc + rnd(-ww * 0.65, ww * 0.65);
     if (type === 'coin' || type === 'ramp') {
       let launch = next,
@@ -178,9 +172,9 @@ function populate() {
     for (const side of [-1, 1]) {
       const z = next + rnd(-30, 30);
       if (!atStation(z))
-        add(z, center(z) + side * (width(z) / 2 + rnd(35, 100)), r === TRAILS[5] ? 'rock' : 'tree');
+        add(z, center(z) + side * (width(z) / 2 + rnd(35, 100)), 'tree');
     }
-    next += (r.gap * rnd(0.8, 1.25)) / (isFinite(r.len) ? 1 : Math.min(1.7, 1 + d / 2500));
+    next += r.gap * rnd(0.8, 1.25);
   }
 }
 function jump(big = false) {
@@ -289,19 +283,18 @@ function update(dt) {
     ww = width(world) / 2;
   x = clamp(x, cc - ww - 155, cc + ww + 155);
   let off = Math.abs(x - cc) > ww;
-  let max = r.max + (isFinite(r.len) ? 0 : Math.min(175, d * 0.055)),
-    wanted =
-      max *
-      (r.line ? routeSample(world, 'pace') : 0.9 + 0.1 * Math.cos(world / 420)) *
-      (1 - 0.35 * Math.abs(edge)) *
-      (off && air < 10 ? 0.45 : 1);
+  const wanted =
+    r.max *
+    routeSample(world, 'pace') *
+    (1 - 0.35 * Math.abs(edge)) *
+    (off && air < 10 ? 0.45 : 1);
   if (inv <= recoveryTime - stopTime)
     speed += (Math.max(45, wanted) - speed) * dt * (wanted < speed ? 2.1 : inv > 0 ? 2.45 : 3.25);
   topSpeed = Math.max(speed, topSpeed);
   world += speed * dt;
   const before = d;
   d += speed * dt * 0.14;
-  if (!chase && d >= (isFinite(r.len) ? r.len * 0.45 : 900)) {
+  if (!chase && d >= r.len * 0.45) {
     chase = true;
     gap = 380;
     babyX = x;
@@ -381,7 +374,7 @@ function update(dt) {
   snow = snow.filter((p) => p.life > 0);
   $('score').textContent = 'SCORE ' + Math.floor(score);
   $('speed').textContent = Math.round(speed * 0.16) + ' MPH';
-  $('distance').textContent = Math.floor(isFinite(r.len) ? Math.max(0, r.len - d) : d) + ' M';
+  $('distance').textContent = Math.floor(Math.max(0, r.len - d)) + ' M';
   $('best').textContent = 'BEST ' + Math.max(best(), Math.floor(score));
   $('routeHint').textContent = routeHint();
   $('notice').textContent =
@@ -629,13 +622,16 @@ function placeTowers() {
   }
 }
 
-function drawCrossings() {
+function drawCrossings(feetY, foreground) {
   const cabin = alpine.get('cabin');
   for (const tower of objects) {
     if (!tower.crossing) continue;
     const z = tower.crossing;
     const mid = sx(center(z));
     const cableY = (px) => z - world + P - towerHeight + cableSlope * (px - mid);
+    // Compare ground positions at the baby's lane, not the height of the wire.
+    // Move the whole span and its cabins together as she clears the crossing.
+    if ((cableY(sx(babyX)) + towerHeight >= feetY) !== foreground) continue;
     if (cableY(0) < -90 || cableY(W) > H) continue;
     line(0, cableY(0), W, cableY(W), '#162634', 4);
     line(0, cableY(0) - 1, W, cableY(W) - 1, '#8796a6', 1);
@@ -688,7 +684,7 @@ function drawResort() {
     const z = 180 + i * spacing,
       y = z - world + P;
     const name = stops[i % stops.length];
-    if (atStation(z) || ((r.line || r.station) && name === 'lodge') || name === 'cabin' || name === 'mammoth')
+    if (atStation(z) || name === 'lodge' || name === 'cabin' || name === 'mammoth')
       continue;
     const image = alpine.get(name);
     if (!image) continue;
@@ -781,55 +777,45 @@ function draw() {
   drawResort();
   drawStation();
   drawHerd();
-  drawCrossings();
-  let sorted = objects.slice().sort((a, b) => a.z - b.z);
-  for (let o of sorted) if (o.z < world) obj(o);
-  if (state !== 'catch') drawCharacters();
+  const pursuing = chase && state !== 'catch';
+  const feetY = pursuing ? (biteArt.girl ? babyY() + 91 : Math.max(119, P - gap * 0.32)) : Infinity;
+  const sorted = objects.slice().sort((a, b) => a.z - b.z);
+  drawCrossings(feetY, false);
+  const babyZ = Math.min(world, world + feetY - P);
+  for (const o of sorted) if (o.z < babyZ) obj(o);
+  if (pursuing) {
+    drawPursuer();
+    drawCrossings(feetY, true);
+    for (const o of sorted) if (o.z >= babyZ && o.z < world) obj(o);
+  }
+  if (state !== 'catch') adam();
   for (let o of sorted) if (o.z >= world) obj(o);
   for (let p of snow) oval(sx(p.x), p.y, 3, 2, '#fff');
   if (state === 'catch') {
     box(0, 0, W, H, '#16355455');
-    drawCharacters();
+    drawPursuer();
     return;
   }
   drawRouteMap();
-  if (isFinite(r.len)) {
-    box(15, 12, 570, 5, '#a5c6d7');
-    box(15, 12, 570 * clamp(d / r.len, 0, 1), 5, '#268c88');
-    if (r.station) box(12 + (570 * r.station) / r.len, 8, 6, 13, '#d85d29');
-    let yy = r.len / 0.14 - world + P;
-    if (yy < H + 100) {
-      let xx = sx(center(r.len / 0.14));
-      if (r.line) {
-        const lodge = alpine.get('lodge');
-        if (lodge && /Lodge|Mill/.test(r.base)) g.drawImage(lodge, xx - 85, yy + 4, 170, 170);
-        const half = width(r.len / 0.14) / 2;
-        line(xx - half, yy, xx + half, yy, '#173d50', 6);
-        for (let i = -half; i < half; i += 16) box(xx + i, yy - 3, 8, 6, 'white');
-        g.fillStyle = '#173d50';
-        g.font = 'bold 20px system-ui';
-        g.textAlign = 'center';
-        g.fillText(
-          r.base === 'Trail end' ? 'FINISH' : r.base.toUpperCase(),
-          clamp(xx, 140, W - 140),
-          yy - 14,
-        );
-        return;
-      }
-      box(xx - 100, yy - 65, 200, 65, '#a67b59');
-      poly(
-        [
-          [xx - 120, yy - 65],
-          [xx, yy - 110],
-          [xx + 120, yy - 65],
-        ],
-        '#345a70',
-      );
-      g.fillStyle = 'white';
-      g.font = 'bold 18px system-ui';
-      g.textAlign = 'center';
-      g.fillText(r.base, xx, yy - 35);
-    }
+  box(15, 12, 570, 5, '#a5c6d7');
+  box(15, 12, 570 * clamp(d / r.len, 0, 1), 5, '#268c88');
+  if (r.station) box(12 + (570 * r.station) / r.len, 8, 6, 13, '#d85d29');
+  let yy = r.len / 0.14 - world + P;
+  if (yy < H + 100) {
+    let xx = sx(center(r.len / 0.14));
+    const lodge = alpine.get('lodge');
+    if (lodge && /Lodge|Mill/.test(r.base)) g.drawImage(lodge, xx - 85, yy + 4, 170, 170);
+    const half = width(r.len / 0.14) / 2;
+    line(xx - half, yy, xx + half, yy, '#173d50', 6);
+    for (let i = -half; i < half; i += 16) box(xx + i, yy - 3, 8, 6, 'white');
+    g.fillStyle = '#173d50';
+    g.font = 'bold 20px system-ui';
+    g.textAlign = 'center';
+    g.fillText(
+      r.base === 'Trail end' ? 'FINISH' : r.base.toUpperCase(),
+      clamp(xx, 140, W - 140),
+      yy - 14,
+    );
   }
 }
 function bind(el, tap) {

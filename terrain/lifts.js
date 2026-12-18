@@ -103,38 +103,16 @@ function showLifts() {
     $('ride').onclick = () => rideLift(selected);
   }
   showTrip(selected);
-  $('extras').open = false;
-  $('routes').replaceChildren();
-  for (const t of TRAILS.filter((t) => !t.pin)) {
-    const button = document.createElement('button');
-    button.textContent = t.icon + ' ' + t.lift;
-    const info = document.createElement('small');
-    info.textContent =
-      (t.line
-        ? 'Mapped · hike access'
-        : t.name + (t.station ? ' → McCoy' : '') + (t.base ? ' → ' + t.base : '')) +
-      ' · Best ' +
-      Math.max(records[t.lift]?.score || 0, records[t.lift + ' / Base']?.score || 0);
-    button.append(info);
-    const pin = t === classicSummit ? 'P' : t.lift.match(/\d+$/)?.[0];
-    button.onclick = () => (pin ? rideLift(t, pin) : start(t));
-    $('routes').append(button);
-  }
 }
 
-function rideLift(t, pin = t.pin) {
+function rideLift(t) {
+  const pin = t.pin;
   if (state !== 'menu') return;
   const art = pin === 'P' ? ['gondola', 'boarding'] : ['seated', 'emptySeat', 'boarding'];
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || art.some((id) => !$(id).naturalWidth))
     return start(t);
   state = 'lift';
   const panorama = pin === 'P';
-  if (!t.pin) {
-    for (const marker of document.querySelectorAll('.pin'))
-      marker.setAttribute('aria-pressed', String(marker.value === pin));
-    $('ascent').setAttribute('d', pathData(mountain.lifts[pin].ends));
-    for (const id of ['descent', 'links', 'routeBorder']) $(id).removeAttribute('d');
-  }
   $('menu').classList.add('riding');
   $('selection').hidden = true;
   $('mountainMap').inert = true;

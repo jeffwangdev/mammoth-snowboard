@@ -1,10 +1,8 @@
-// Pin number, itinerary, destination, rating and arcade tuning. The original
-// four single trails remain playable with their original record keys.
+// Lift pin, itinerary, destination, rating and arcade tuning.
 const courses = [
   ['8', ['Holiday'], 'Trail end', '🟢', 390, 460, 400],
   ['3', ['St. Anton'], 'Main Lodge', '🔵', 465, 398, 337],
   ['P', ['Upper Road Runner'], 'Lower Road Runner junction', '🔵', 425, 354, 390],
-  [null, ['Dragons Tail'], 'Trail end', '◆◆', 540, 308, 300],
   ['23', ['Cornice Bowl', 'Saddle Bowl', 'McCoy', 'Stump Alley'], 'The Mill', '◆', 480, 380, 355],
   ['P', ['Climax', 'Christmas Bowl', 'McCoy', 'Stump Alley'], 'The Mill', '◆◆', 505, 355, 340],
   [
@@ -87,13 +85,6 @@ function buildCourse([pin, names, base, icon, max, width, gap]) {
   const axis = Math.hypot(x1 - x0, y1 - y0);
   const east = points.map((p) => p[0]),
     north = points.map((p) => p[1]);
-  const midX = (Math.max(...east) + Math.min(...east)) / 2;
-  const midY = (Math.max(...north) + Math.min(...north)) / 2;
-  const scale = Math.min(
-    86 / (Math.max(...east) - Math.min(...east)),
-    84 / (Math.max(...north) - Math.min(...north)),
-  );
-  const map = points.map(([a, b]) => [535 + (a - midX) * scale, 82 - (b - midY) * scale]);
   const drop = profile[0][1] - profile.at(-1)[1];
   let offset = 300;
   const line = points.map((_, i) => {
@@ -120,6 +111,15 @@ function buildCourse([pin, names, base, icon, max, width, gap]) {
       sideways,
     };
   });
+  // Match the playable bends across the slope. Equal downhill distance
+  // always moves the dot equally far down the inset, even on switchbacks.
+  const offsets = line.map((sample) => sample.offset);
+  const left = Math.min(...offsets), right = Math.max(...offsets);
+  const scale = Math.min(84 / (right - left), 240 / (length / 0.14));
+  const map = offsets.map((value, i) => [
+    535 + (value - (left + right) / 2) * scale,
+    43 + 82 * i / (offsets.length - 1),
+  ]);
   const name = names[0];
   return {
     name,
@@ -141,32 +141,24 @@ function buildCourse([pin, names, base, icon, max, width, gap]) {
   };
 }
 const realRuns = courses.map(buildCourse);
-TRAILS.splice(TRAILS.length - 1, 0, ...realRuns);
+
 function routeSample(z, key) {
   const pos = clamp((z * 0.14) / r.step, 0, r.line.length - 1);
   const i = Math.min(Math.floor(pos), r.line.length - 2);
   return r.line[i][key] + (r.line[i + 1][key] - r.line[i][key]) * (pos - i);
 }
 
-function drawRouteMap() {
-  box(480, 30, 110, 130, '#173d50');
-  if (!r.map) {
-    for (let i = 1; i < 20; i++)
-      line(
-        535 + (center(world + (i - 1) * 40) - x) * 0.13,
-        45 + (i - 1) * 5,
-        535 + (center(world + i * 40) - x) * 0.13,
-        45 + i * 5,
-        '#d4edf5',
-        10,
-      );
-    oval(535, 45, 4, 4, '#efa13d');
-    return;
-  }
-  g.save();
-  const pos = clamp(d / r.step, 0, r.map.length - 1);
+function mapPosition(distance) {
+  const pos = clamp(distance / r.step, 0, r.map.length - 1);
   const i = Math.min(Math.floor(pos), r.map.length - 2);
   const at = r.map[i].map((a, k) => a + (r.map[i + 1][k] - a) * (pos - i));
+  return { i, at };
+}
+
+function drawRouteMap() {
+  box(480, 30, 110, 130, '#173d50');
+  g.save();
+  const { i, at } = mapPosition(d);
   g.lineJoin = 'round';
   g.lineCap = 'round';
   g.beginPath();
@@ -179,24 +171,16 @@ function drawRouteMap() {
   g.lineTo(...at);
   g.strokeStyle = '#ffa937';
   g.stroke();
-  if (r.station) oval(...r.map[Math.round(r.station / r.step)], 5, 5, '#f5623c');
-  oval(...at, 5, 5, '#ff9637');
+  if (r.station) oval(...mapPosition(r.station).at, 5, 5, '#f5623c');
+  oval(...at, 8, 8, '#173d50');
+  oval(...at, 6, 6, '#fff');
+  oval(...at, 4, 4, '#ff8423');
   g.textAlign = 'center';
   g.font = 'bold 13px system-ui';
   g.fillStyle = 'white';
-  g.fillText('N ↑   ' + r.drop + ' m ↓', 535, 149);
+  g.fillText(r.drop + ' m drop', 535, 149);
   g.restore();
 }
-
-// The classic Cornice run keeps its arcade geometry through the lodge.
-const classicSummit = TRAILS.find((t) => t.base === 'McCoy Station');
-classicSummit.station = classicSummit.len;
-classicSummit.len += mappedRuns['Stump Alley'].length;
-classicSummit.base = 'The Mill';
-classicSummit.legs = [
-  { at: 0, name: classicSummit.name },
-  { at: classicSummit.station, name: 'Stump Alley' },
-];
 
 function atStation(z) {
   return r.station && Math.abs(z * 0.14 - r.station) < 110;
@@ -236,9 +220,7 @@ function drawStation() {
 function routeHint() {
   if (r.station && d < r.station && r.station - d < 200)
     return '◀ McCoy · Stop   |   ↓ Continue · ' + Math.ceil(r.station - d) + ' m';
-  if (r.line) {
-    const direction = routeSample(world + 145, 'sideways');
-    if (Math.abs(direction) > 0.56) return direction < 0 ? '◀ HOLD LEFT' : 'HOLD RIGHT ▶';
-  }
+  const direction = routeSample(world + 145, 'sideways');
+  if (Math.abs(direction) > 0.56) return direction < 0 ? '◀ HOLD LEFT' : 'HOLD RIGHT ▶';
   return '';
 }

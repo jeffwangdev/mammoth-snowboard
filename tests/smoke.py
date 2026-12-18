@@ -29,7 +29,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     assert ev("riderReady") and all(ev("wipeoutReady")) and all(ev("resortReady"))
     ev("artworkReady")
     assert all(ev("biteReady"))
-    assert page.locator("#routes button").count() == 8
+    assert page.locator("#extras, #routes").count() == 0
+    assert ev("realRuns.length === 13 && realRuns.every(t => pins.some(([id]) => t.pin===id))")
     assert page.locator(".pin").count() == 10
     assert ev("['seated','emptySeat','boarding','gondola'].every(id=>$(id).naturalWidth>0)")
     assert ev("document.documentElement.scrollWidth<=innerWidth")
@@ -116,7 +117,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     page.set_viewport_size(dict(width=320, height=568))
     ev("menu()")
     page.tap("#menuScores")
-    assert page.locator("#boardRoute option").count() == 25
+    assert page.locator("#boardRoute option").count() == 16
     assert "Local play" in page.inner_text("#boardStatus")
     assert ev("$('leaderboard').scrollWidth <= $('leaderboard').clientWidth")
     page.fill("#riderName", "<bad>")
@@ -137,7 +138,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     assert "100 m" in recent.nth(1).text_content() and "Caught" in recent.nth(1).text_content()
     page.tap("#closeBoard")
     for base in (False, True):
-        ev(f"start(classicSummit); d=r.{'len' if base else 'station'}; finish(true)")
+        ev(f"start(realRuns.find(t => t.pin==='23')); d=r.{'len' if base else 'station'}; finish(true)")
         page.tap("#runScores")
         assert page.input_value("#boardRoute").endswith(" / Base") == base
         page.tap("#closeBoard")

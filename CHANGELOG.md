@@ -1,4 +1,10 @@
 # Changelog
+## V0.23 — Mammoth map and chase refinements
+
+Choose from 13 runs on the Mammoth map. The in-game dot follows the bends from top to bottom. The separate menu for classic runs, endless mode and Dragons Tail is gone. Saved scores remain intact.
+
+Babyzilla has shorter arms and smaller hands. She leans to reach the same targets. The gondola wire and cabins pass in front of her until she crosses underneath.
+
 ## V0.22 — Babyzilla grabs and throws
 
 Babyzilla is now a giant infant girl with a pink bow tie and a matching hair ribbon. She scoops with both hands in the center, swings up from either side and hooks high targets. A skier or mammoth that slips out of arm’s reach escapes. When she catches Adam she lifts him in his current pose and tosses him into her mouth. Chase speed, crash recovery, points and the shared leaderboard format stay the same.

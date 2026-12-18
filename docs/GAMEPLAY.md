@@ -1,13 +1,13 @@
 # Gameplay quick reference
 
-V0.22 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
+V0.23 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
 
 | Area | Source | Behavior |
 | --- | --- | --- |
 | Start | terrain/lifts.js, style.css | Ten lift tops, 13 selectable descents. Dragons Tail and seven arcade options live under the expanding menu. The three-second ride has skip and reduced-motion paths. |
-| Trails | trails.js, terrain/play.js | The 14 mapped courses use profiles and headings. The seven classic courses use arcade curves. Use [the terrain guide](../terrain/README.md) for data and access links. |
+| Trails | terrain/play.js | All 13 courses use mapped profiles and headings. Use [the terrain guide](../terrain/README.md) for data and access links. |
 | Run | game.js | Menu → lift → play → catch or finish → results. Pause and retry retain the selected route. Touch movement accumulates over 44 CSS pixels per direction. Release straightens. A ground tap jumps. In air, swipe sideways to spin or vertically to flip. Physics steps are capped at 20 ms. |
-| Chase | chase.js, babyzilla.js | Starts at 45% of finite distance or 900 m in endless. Isolated crashes get recovery protection. Repeated falls are dangerous. Babyzilla can eat passed skiers and mammoths. |
+| Chase | chase.js, babyzilla.js | Starts at 45% of the route. Isolated crashes get recovery protection. Repeated falls are dangerous. Babyzilla can eat passed skiers and mammoths. |
 | Artwork | directional.js, sprites.js | Signed edge selects the ride pose. Right carves show the back of the jacket. Physics drives air tricks and recovery. Approved PNGs live under assets. See [sprite notes](../assets/SPRITE_INTEGRATION.md). |
 | Finish | game.js, results.js | Scores persist locally under `mammoth-v08-records`. The base finish uses a separate ` / Base` suffix. The recap and run history share one snapshot of all eight stats. |
 | Scores | leaderboard.js, firestore.js | Scores shows recent local runs and the shared top ten per route. See [Firebase setup and ranking](FIREBASE.md). |
@@ -16,8 +16,9 @@ V0.22 runs as classic scripts in the order listed at the end of index.html. Edit
 
 - style.css scales the portrait menu and recap by viewport width and height. A phone in desktop mode may report a 980 CSS pixel layout. The map and recap must use that width. Test against the wide portrait sizes in tests/smoke.py.
 - The hand closes after 0.14 seconds. A skier or mammoth must have passed Adam by at least 16 downhill pixels and be within 108 pixels of the chosen shoulder at both approach and contact. Targets within 42 pixels of center must be reachable by both hands. The grip uses the current skier pose or mammoth jump and sway.
+- Her sleeves extend up to 74 pixels. She leans into longer grabs while keeping the 108-pixel range. The wire and gondolas switch layers together when the crossing at her lateral position passes her feet.
 - Babyzilla releases at 0.41 seconds, bites at 0.76 seconds and finishes giggling at 1.27 seconds. A new grab can start 0.16 seconds after the bite. The rider catch freezes play and stretches the sequence to 1.70 seconds. Reduced motion suppresses the zoom, spin, recoil and flying droplets.
-- V0.22 keeps the V0.21 run format and ruleset 1 for shared scores.
+- V0.23 keeps the V0.21 run format and ruleset 1 for shared scores.
 
 ## Camera and trail
 

@@ -11,7 +11,7 @@ python3 terrain/build.py /tmp/m.pmtiles
 
 The 18 downhill sections and ten lift lines come from zoom 14. Points use local east/north metres at equal intervals of about 15 m along the trail. The origin is the southwest corner of tile 2775/6343. Length is approximate plan distance. Profile pairs give distance along the trail and elevation in metres at descending 20 m contour crossings. Local rises are filtered. Drop spans the first to last observed contours.
 
-The build also writes mountain.webp. Shaded relief interpolates the contour vertices. White trails and dark lifts overlay the contours. This original map places south at the top with exaggerated north–south spacing. The menu projects the chosen route and lift endpoints into the same bounds. Pin leaders run to the upper terminals. Resort labels are approximate. The in-game inset is north up.
+The build also writes mountain.webp. Shaded relief interpolates the contour vertices. White trails and dark lifts overlay the contours. This original map places south at the top with exaggerated north–south spacing. The menu projects the chosen route and lift endpoints into the same bounds. Pin leaders run to the upper terminals. Resort labels are approximate. The in-game inset uses distance from the start for vertical position and the playable centerline for horizontal position. The dot travels from the top of the inset to the bottom on every descent.
 
 ## Playable connections
 
@@ -24,7 +24,7 @@ The build also writes mountain.webp. Shaded relief interpolates the contour vert
 | 8 and 11 | Holiday and Sesame Street West respectively |
 | 15, 16 and 17 | Lupin, Follow Me → Hully Gully, and Little Bird respectively |
 
-Dragons Tail remains a separate mapped start. The classic courses use arcade curves. All McCoy choices lead to The Mill if the player passes the station.
+Only the 13 runs accessed from these lift pins are playable. All McCoy choices lead to The Mill if the player passes the station.
 
 The orange dashed connections bridge gaps between imported paths. The lift-to-trail approach is a transfer before play. Play starts at the first piste vertex. Internal gaps, including the split between Lower Road Runner ways, are straight game links counted in the distance. McCoy uses the lower endpoint of Panorama Upper. A trail's named destination indicates its game finish area. These links, finishes and routes are for gameplay only and may cross unrideable terrain.
 

@@ -42,17 +42,6 @@ button {
   padding: 0.75rem;
   cursor: pointer;
 }
-#routes {
-  display: grid;
-  gap: 0.5rem;
-}
-#routes button {
-  text-align: left;
-}
-#routes small {
-  display: block;
-  margin-top: 0.25rem;
-}
 #play {
   padding: 0;
   display: flex;
@@ -162,8 +151,7 @@ body.playing nav button {
 }
 #menu p,
 #menu h1,
-#instructions,
-#extras {
+#instructions {
   padding-inline: 0.5rem;
 }
 #menu p {
@@ -177,17 +165,10 @@ body.playing nav button {
 #menu a {
   color: #175771;
 }
-#routes h2,
 #courseName {
   font-size: clamp(0.875rem, 3.9vw, 1.0625rem);
   letter-spacing: 0.6px;
   text-transform: uppercase;
-}
-#routes h2 {
-  margin: 0.625rem 0 0;
-}
-#routes button:nth-child(-n + 5) {
-  border-left: 0.4375rem solid #277e82;
 }
 .ticket {
   background: #f8fcff;
@@ -485,9 +466,6 @@ body.playing nav button {
   box-shadow: 0 3px #c98a28;
   border: none;
 }
-#extras {
-  margin: 1.125rem 0 0;
-}
 summary {
   font-weight: 700;
   font-size: 1.0625rem;
@@ -508,9 +486,6 @@ summary {
 }
 .riding .pin[aria-pressed='true'] {
   opacity: 1;
-}
-.riding #extras {
-  display: none;
 }
 #transport .liftRow {
   padding: 8px 14px 12px;
@@ -576,12 +551,6 @@ summary {
   font-size: 0.9375rem;
   font-weight: 700;
   white-space: nowrap;
-}
-#routes small {
-  font-size: 0.9375rem;
-}
-#routes button {
-  font-size: 1.125rem;
 }
 @media (max-height: 780px) {
   #mountainMap {

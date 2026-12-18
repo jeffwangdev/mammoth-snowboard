@@ -221,10 +221,9 @@ function pursuerPose() {
   return paintPose(lunging ? 'lunge' : 'run', index, px, py, 1.04);
 }
 
-function drawCharacters() {
-  if (chase && biteArt.girl) {
+function drawPursuer() {
+  if (biteArt.girl) {
     drawBabyzilla();
-    if (state !== 'catch') adam();
     return;
   }
   // Legacy animation while the face atlas loads or if it fails.
@@ -242,6 +241,5 @@ function drawCharacters() {
     }
     return;
   }
-  if (chase && !pursuerPose()) baby();
-  adam();
+  if (!pursuerPose()) baby();
 }

@@ -1,7 +1,7 @@
 'use strict';
 
 // Local coordinates are relative to the bow tie, in 600-wide canvas pixels.
-const shoulder = 39, armLength = 108;
+const shoulder = 39, grabRange = 108, armLength = 74;
 const gripAt = 0.14, releaseAt = 0.41, snapAt = 0.76, mealDuration = 1.27;
 const catchPace = 1.34, catchDuration = mealDuration * catchPace;
 const reducedFX = matchMedia('(prefers-reduced-motion: reduce)');
@@ -40,7 +40,7 @@ function inReach(point, side) {
   if (!point.image || screenX < 0 || screenX > W) return false;
   // Center scoops require both hands. Side swipes need only the near arm.
   const dx = side ? point.x - side * shoulder : Math.abs(point.x) + shoulder;
-  return Math.hypot(dx, point.y) <= armLength;
+  return Math.hypot(dx, point.y) <= grabRange;
 }
 
 function grabAttempt(target) {
@@ -113,13 +113,18 @@ function drawBabyzilla() {
       : snack.grip || targetPoint(snack.target);
     pose = throwPose(snack, age, target);
   }
+  // Keep the grip in slope coordinates and shift the shoulders toward it.
+  // The feet stay planted. The body settles back during free flight.
+  const lean = grabLean(pose, age);
+  g.save();
+  g.translate(lean.x, lean.y);
   const arms = [-1, 1].map((side) => {
-    const rest = { x: side * (73 + side * stride * 12), y: 25 + side * stride * 33 };
+    const rest = { x: side * (61 + side * stride * 5), y: 24 + side * stride * 15 };
     let hand = rest, grip = 0;
     if (pose && (!snack.side || side === snack.side)) {
       const close = ease(age / gripAt);
-      const offset = snack.side ? 5 : snack.mammoth ? 22 : 16;
-      const hold = { x: pose.hand.x + side * offset, y: pose.hand.y };
+      const offset = gripOffset(snack);
+      const hold = { x: pose.hand.x + side * offset - lean.x, y: pose.hand.y - lean.y };
       const follow = Math.sin(Math.PI * pose.flight) * power;
       hold.y -= 26 * follow;
       hold.x -= side * 12 * follow;
@@ -130,8 +135,9 @@ function drawBabyzilla() {
     return { side, hand, grip };
   });
 
-  drawSnowsuit(stride, recoil, phase, pose);
+  drawSnowsuit(stride, recoil, phase, pose, lean);
   for (const arm of arms) drawHand(arm, false);
+  g.restore();
   if (rider && age < gripAt) {
     g.save();
     g.translate(-px, -py);
@@ -153,9 +159,26 @@ function drawBabyzilla() {
     }
     g.restore();
   }
+  g.translate(lean.x, lean.y);
   for (const arm of arms) drawHand(arm, true);
   g.restore();
   if (elapsed >= 0) drawImpact(px, py - 33 * zoom, elapsed, rider ? 'GULP!' : snack.mammoth ? 'CRUNCH!' : 'CHOMP!');
+}
+
+function gripOffset(meal) {
+  return meal.side ? 4 : meal.mammoth ? 20 : 13;
+}
+
+function grabLean(pose, age) {
+  if (!pose) return { x: 0, y: 0 };
+  // On two-handed pickups the farther shoulder sets the required lean.
+  const side = snack.side || (pose.hand.x < 0 ? 1 : -1);
+  const dx = pose.hand.x - side * (shoulder - gripOffset(snack));
+  const dy = pose.hand.y;
+  const distance = Math.hypot(dx, dy);
+  const weight = ease(age / gripAt) * (1 - ease(pose.flight));
+  const fraction = weight * Math.max(0, distance - armLength) / (distance || 1);
+  return { x: dx * fraction, y: dy * fraction };
 }
 
 // Two equal-length bones meet at the outward elbow. The projected bend
@@ -172,8 +195,8 @@ function drawSleeve(side, hand) {
   const bend = (Math.sqrt(along ** 2 + Math.max(0, armLength ** 2 - distance ** 2)) - along) / 2;
   const elbowX = (hand.x + side * shoulder) / 2 + side * bend * 0.6;
   const elbowY = hand.y / 2 + bend * 0.8;
-  for (const [color, width] of [[outline, 38], ['#552458', 31], ['#934197', 25], ['#cb72bc', 10]]) {
-    const offset = width < 30 ? -4 : 0;
+  for (const [color, width] of [[outline, 32], ['#552458', 26], ['#934197', 21], ['#cb72bc', 8]]) {
+    const offset = width < 26 ? -3 : 0;
     line(side * shoulder, offset, elbowX, elbowY + offset, color, width);
     line(elbowX, elbowY + offset, hand.x, hand.y + offset, color, width);
   }
@@ -182,7 +205,7 @@ function drawSleeve(side, hand) {
 function drawHand({ side, hand, grip }, foreground) {
   g.save();
   g.translate(hand.x, hand.y);
-  g.scale(side, 1);
+  g.scale(side * 0.82, 0.82);
   g.rotate(0.24);
   const skin = '#ffbe99';
   if (!foreground) {
@@ -209,11 +232,11 @@ function drawHand({ side, hand, grip }, foreground) {
   g.restore();
 }
 
-function drawSnowsuit(stride, recoil, phase, pose) {
-  oval(0, 91, 61, 11, '#40608055');
+function drawSnowsuit(stride, recoil, phase, pose, lean) {
+  oval(-lean.x, 91 - lean.y, 61, 11, '#40608055');
   for (const side of [-1, 1]) {
     const step = side * stride;
-    const x = side * (28 + 7 * step), y = 73 + 15 * step;
+    const x = side * (28 + 7 * step) - lean.x, y = 73 + 15 * step - lean.y;
     line(side * 24, 40, x, y, outline, 42);
     line(side * 24, 40, x, y, '#6b357e', 35);
     oval(x, y, 24, 19, outline);

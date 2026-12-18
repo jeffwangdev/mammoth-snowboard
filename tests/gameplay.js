@@ -27,7 +27,7 @@
   for (const tilt of [-1, -0.7, -0.3, 0, 0.3, 0.7, 1]) drawRider(probe, 0, 0, tilt, 0);
   check(poses.length === 7 && poses.every((p, i) => p === alpine.get(angles[i])), 'directional sprites');
   for (const type of ['tree', 'rock', 'skier', 'tower']) {
-    isolate(TRAILS[0]);
+    isolate(realRuns[0]);
     const hazard = { x: x + 21, z: world, type };
     check(!touchesHazard(hazard), type + ' lateral near miss');
     hazard.x = x;
@@ -48,7 +48,7 @@
     for (let i = 0; i < 6; i++) update(0.02);
     check(crashes === 1, type + ' direct hit');
   }
-  isolate(TRAILS[0]);
+  isolate(realRuns[0]);
   const fir = alpine.get('fir');
   alpine.delete('fir');
   check(!touchesHazard({ x, z: world, type: 'tree' }), 'invisible obstacle');
@@ -60,7 +60,7 @@
   add(world + 6, x + 50, 'ring');
   update(0.02);
   check(rings === 1, 'ring width');
-  for (const route of TRAILS) {
+  for (const route of realRuns) {
     isolate(route);
     check(width(550 * Math.PI) > W, 'trail narrower than screen');
     input = 1;
@@ -82,6 +82,13 @@
   }
   for (const route of realRuns) {
     isolate(route);
+    let previousY = 42;
+    for (let percent = 0; percent <= 100; percent++) {
+      const [px, py] = mapPosition(route.len * percent / 100).at;
+      check(px >= 493 && px <= 577 && py > previousY, 'route dot reversed or left inset');
+      check(Math.abs(py - (43 + 0.82 * percent)) < 0.001, 'route progress');
+      previousY = py;
+    }
     let traverse = 0,
       longest = 0,
       last = 0;
@@ -99,7 +106,7 @@
     check(best() >= Math.floor(score), 'personal best');
     if (route.name === 'Upper Road Runner' || route.pin === '16') check(longest > 10, 'short traverse');
   }
-  for (const route of TRAILS.filter((t) => t.station)) {
+  for (const route of realRuns.filter((t) => t.station)) {
     for (const stop of [false, true]) {
       isolate(route);
       d = r.station - 35;
@@ -127,9 +134,30 @@
       }
     }
   }
+  // Use a diagonal crossing with the cabin off center. The wire should cover
+  // the snowsuit on approach and disappear behind the face after the crossing.
+  isolate(realRuns[0]);
+  chase = true;
+  gap = 380;
+  const crossing = 1300;
+  x = babyX = center(crossing);
+  const tower = { type: 'tower', crossing, z: crossing + 100, x: x - 360 };
+  for (const [height, front] of [[22, true], [-69, false]]) {
+    world = crossing + P - towerHeight - babyY() - height;
+    const pixel = () => {
+      draw();
+      return g.getImageData(W / 2, Math.floor(babyY() + height), 1, 1).data;
+    };
+    objects = [];
+    const clear = pixel();
+    objects = [tower];
+    const wired = pixel();
+    const visible = wired.some((value, i) => Math.abs(value - clear[i]) > 20);
+    check(visible === front, 'gondola cable depth ' + height);
+  }
   // Place the skier's center relative to Babyzilla's bow tie.
   function stageGrab(dx, dy) {
-    isolate(TRAILS[0]);
+    isolate(realRuns[0]);
     chase = true;
     gap = 380;
     world = 600;
@@ -145,6 +173,17 @@
   herd.push({ x: babyX + 200, z: world - 150, type: 'mammoth', bank: 1 });
   updateMeals(0);
   check(!snack && !herd[0].eaten && !mammothMeals, 'out-of-reach mammoth');
+  for (const side of [-1, 1]) {
+    const skier = stageGrab(side * 147, 0);
+    check(snack?.side === side && !skier.eaten, 'lost outer reach');
+    updateMeals(gripAt);
+    check(skier.eaten, 'missed outer grip');
+    const pose = throwPose(snack, gripAt, snack.grip);
+    const lean = grabLean(pose, gripAt);
+    const wrist = pose.hand.x + side * gripOffset(snack);
+    check(Math.abs(wrist - lean.x - side * shoulder) <= 74, 'sleeve stretched');
+    draw();
+  }
   const escaped = stageGrab(120, 0);
   check(snack && !escaped.eaten, 'grab should start with a reach');
   escaped.x += 50;
@@ -171,7 +210,7 @@
     check(!snack && skierMeals === 1, 'double counted meal');
   }
   for (const dx of [-94, 0, 94]) {
-    isolate(TRAILS[0]);
+    isolate(realRuns[0]);
     chase = true;
     babyX = x - dx;
     gap = 25;
@@ -195,9 +234,9 @@
   draw();
   check(state === 'catch', 'missing legacy catch');
   biteArt.girl = sheet;
-  isolate(TRAILS[0]);
+  isolate(realRuns[0]);
   add(95, x, 'skier');
-  herd.push({ x: x + 110, z: 460, bank: 1, type: 'mammoth' });
+  herd.push({ x: center(390) + 68, z: 390, bank: 1, type: 'mammoth' });
   update(0.02);
   check(!snack, 'inactive chase ate target');
   chase = true;
@@ -205,8 +244,10 @@
   update(0.02);
   check(!snack && !objects[0].eaten, 'skier disappeared ahead of rider');
   const bites = new Set();
-  for (let i = 0; i < 165; i++) {
-    follow();
+  for (let i = 0; i < 200; i++) {
+    // Hold straight into the skier before following Holiday’s first bend.
+    if (world < 100) update(0.02);
+    else follow();
     if (snack) bites.add((snack.mammoth ? 'm' : 's') + biteStage(snack.age));
     draw();
   }
@@ -215,5 +256,5 @@
   check(skierMeals === 1 && mammothMeals === 1, 'one of each meal');
   finish(false);
   check($('resultStats').children.length === 8, 'missing stats');
-  return { routes: TRAILS.length, mapped: realRuns.length, skierMeals, mammothMeals };
+  return { routes: realRuns.length, boards: $('boardRoute').length, skierMeals, mammothMeals };
 };

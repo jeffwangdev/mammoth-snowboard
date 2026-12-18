@@ -14,10 +14,9 @@ const leaderboard = (() => {
   let retryDelay = 3000, nextUpload = 0, request = 0;
   const validName = /^[A-Za-z0-9][A-Za-z0-9 _]{0,15}$/;
 
-  for (const trail of TRAILS) {
-    const title = trail.lift === 'Endless Freeride' ? trail.lift :
-      trail.legs?.length > 1 && trail.name === 'Upper Road Runner' ? 'Full Road Runner' :
-      trail.name + (trail.line ? '' : ' (classic)');
+  for (const trail of realRuns) {
+    const title = trail.legs.length > 1 && trail.name === 'Upper Road Runner'
+      ? 'Full Road Runner' : trail.name;
     for (const base of trail.station ? [false, true] : [false]) {
       const key = trail.lift + (base ? ' / Base' : '');
       const label = title + (trail.station ? base ? ' · Base' : ' · McCoy' : '');

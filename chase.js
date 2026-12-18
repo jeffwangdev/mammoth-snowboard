@@ -20,7 +20,7 @@ function updateChase(dt) {
   // Close faster on long turns. Clean riding still lets Adam pull away.
   const rate = r.icon === '🟢' ? 0.69 : 0.75;
   const pursuit =
-    r.max * (rate + (0.055 * gap) / 540) * (r.line && inv <= 0 ? routeSample(world, 'pursuit') : 1);
+    r.max * (rate + (0.055 * gap) / 540) * (inv <= 0 ? routeSample(world, 'pursuit') : 1);
   const floor = protectedFall && inv > 0 ? rescueGap : 0;
   gap = clamp(gap + (speed - pursuit) * dt, floor, 540);
   if (gap < 30) {
