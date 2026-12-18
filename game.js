@@ -8,13 +8,15 @@ const $ = (id) => document.getElementById(id),
 // The board anchor sits just below the visual center of the riding art.
 // Size the visible world to the phone without tying course width to it.
 let H = c.height,
-  P = H / 2 + 26;
+  P = H / 2 + 26,
+  snowTint;
 function fitCamera() {
   if (!c.clientWidth || !c.clientHeight) return;
   const height = clamp(Math.round((W * c.clientHeight) / c.clientWidth), 760, 1200);
   if (H === height) return;
   c.height = H = height;
   P = H / 2 + 26;
+  snowTint = null;
   if (state === 'pause') draw();
 }
 new ResizeObserver(fitCamera).observe(c);
@@ -61,7 +63,28 @@ let r = selected,
   tt,
   last = 0,
   steer = null;
-const gestures = new Map();
+const gestures = new Map(),
+  steeringKeys = new Set(),
+  pauseDialog = $('runPause');
+let pauseReason = '';
+function setText(id, value) {
+  const el = $(id);
+  if (el.textContent !== value) el.textContent = value;
+}
+function setJumpSide(right) {
+  const controls = $('runControls'),
+    jumpButton = $('jump');
+  if (right) controls.append(jumpButton);
+  else controls.prepend(jumpButton);
+  $('jumpRight').checked = right;
+}
+try {
+  setJumpSide(localStorage.getItem('mammoth-jump-right') === 'true');
+} catch {}
+$('jumpRight').onchange = (e) => {
+  setJumpSide(e.target.checked);
+  try { localStorage.setItem('mammoth-jump-right', String(e.target.checked)); } catch {}
+};
 function center(z) {
   return routeSample(z, 'offset');
 }
@@ -80,6 +103,7 @@ function best() {
 }
 function menu() {
   state = 'menu';
+  if (pauseDialog.open) pauseDialog.close();
   document.body.classList.remove('playing');
   $('menu').hidden = false;
   $('play').hidden = $('results').hidden = true;
@@ -89,6 +113,7 @@ function clear() {
   input = 0;
   steer = null;
   gestures.clear();
+  steeringKeys.clear();
 }
 function msg(s) {
   toast = s;
@@ -99,6 +124,7 @@ function start(t) {
   r = t;
   stoppedAtLodge = false;
   state = 'play';
+  if (pauseDialog.open) pauseDialog.close();
   window.scrollTo(0, 0);
   x = center(0);
   vx =
@@ -143,6 +169,7 @@ function start(t) {
   fitCamera();
   $('pause').textContent = 'Pause';
   $('routeHint').textContent = '';
+  $('pursuit').hidden = true;
   msg(r.name);
   populate();
 }
@@ -232,6 +259,7 @@ function finish(complete) {
     localStorage.setItem('mammoth-v08-records', JSON.stringify(records));
   } catch {}
   state = 'done';
+  if (pauseDialog.open) pauseDialog.close();
   clear();
   document.body.classList.remove('playing');
   $('play').hidden = true;
@@ -420,10 +448,12 @@ function update(dt) {
       }
       spin = goal = points = grab = flip = flipGoal = 0;
       for (let [id, p] of gestures) {
-        p.air = false;
+        // A touch that crossed an aerial phase must never become a tap-to-jump.
+        p.air = true;
         p.used = false;
         if (steer === null) steer = id;
       }
+      if (steer === null) input = keyboardEdge();
     }
   }
   populate();
@@ -462,25 +492,34 @@ function update(dt) {
     p.life -= dt;
   }
   snow = snow.filter((p) => p.life > 0);
-  $('score').textContent = 'SCORE ' + Math.floor(score);
-  $('speed').textContent = Math.round(speed * 0.16) + ' MPH';
-  $('distance').textContent = Math.floor(Math.max(0, r.len - d)) + ' M';
-  $('best').textContent = 'BEST ' + Math.max(best(), Math.floor(score));
-  $('routeHint').textContent = routeHint();
-  $('notice').textContent =
-    tt > 0
-      ? toast
-      : chase
-        ? 'BABYZILLA ' + Math.round(gap * 0.14) + 'm BEHIND'
-        : off
-          ? 'DEEP SNOW — RETURN TO TRAIL'
-          : currentLeg;
-  $('pad').textContent = air
-    ? '↔ SPIN · ↕ FLIP'
-    : Math.abs(input) < 0.05
-      ? '← DRAG & HOLD TO CARVE →'
-      : (input < 0 ? '◀ LEFT ' : 'RIGHT ▶ ') + Math.round(Math.abs(input) * 100) + '%';
   if (d >= r.len) finish(true);
+}
+function refreshRunHud() {
+  setText('score', 'SCORE ' + Math.floor(score).toLocaleString());
+  setText('speed', Math.round(speed * 0.16) + ' MPH');
+  setText('distance', Math.floor(Math.max(0, r.len - d)).toLocaleString() + ' M LEFT');
+  setText('best', 'BEST ' + Math.max(best(), Math.floor(score)).toLocaleString());
+  setText('routeHint', routeHint());
+  setText('notice', tt > 0 ? toast : Math.abs(x - center(world)) > width(world) / 2
+    ? 'DEEP SNOW · RETURN TO TRAIL' : legName(d));
+  const threat = $('pursuit');
+  if (chase) {
+    threat.hidden = false;
+    const urgent = gap < 112;
+    threat.classList.toggle('urgent', urgent);
+    setText('pursuitText', (urgent ? 'CLOSE CALL · ' : 'BABYZILLA · ') + Math.round(gap * 0.14) + ' m back');
+  }
+  setText('padLabel', air
+    ? '↔ Spin · ↕ Flip'
+    : Math.abs(input) < 0.05
+      ? '← Drag and hold to carve →'
+      : (input < 0 ? '◀ Left ' : 'Right ▶ ') + Math.round(Math.abs(input) * 100) + '%');
+  const rail = $('edgeRail');
+  const indicator = String(air ? 0 : Math.round(input * 100));
+  if (rail.dataset.edge !== indicator) {
+    rail.dataset.edge = indicator;
+    rail.style.setProperty('--throttle', (50 + 0.43 * Number(indicator)) + '%');
+  }
 }
 function poly(p, col) {
   g.beginPath();
@@ -816,7 +855,13 @@ function draw() {
     l.push([cc - w, y]);
     rr.push([cc + w, y]);
   }
-  poly(l.concat(rr.slice().reverse()), '#f4faff');
+  if (!snowTint) {
+    snowTint = g.createLinearGradient(0, 0, 0, H);
+    snowTint.addColorStop(0, '#dbedf8');
+    snowTint.addColorStop(0.48, '#f6fbff');
+    snowTint.addColorStop(1, '#eaf6fd');
+  }
+  poly(l.concat(rr.slice().reverse()), snowTint);
   // Grooming seams show the direction of the slope even with both banks offscreen.
   g.beginPath();
   for (let lane = -3; lane <= 3; lane++) {
@@ -914,7 +959,7 @@ function draw() {
 }
 function bind(el, tap) {
   el.addEventListener('pointerdown', (e) => {
-    if (state !== 'play') return;
+    if (state !== 'play' || (e.pointerType === 'mouse' && e.button !== 0)) return;
     e.preventDefault();
     el.setPointerCapture(e.pointerId);
     gestures.set(e.pointerId, {
@@ -958,6 +1003,12 @@ function bind(el, tap) {
     if (steer === e.pointerId) {
       steer = null;
       input = 0;
+      if (!air) {
+        // An already-held finger can steer again without lifting both thumbs.
+        const nextGesture = Array.from(gestures).find(([, p]) => p.moved);
+        if (nextGesture) steer = nextGesture[0];
+        else input = keyboardEdge();
+      }
     }
     if (normal && tap && !p.moved && !p.air && performance.now() - p.time < 300) jump();
   }
@@ -970,19 +1021,48 @@ bind($('pad'), false);
 $('jump').onclick = () => jump();
 $('grab').onclick = () => trick(0, 100);
 $('tail').onclick = tweak;
-$('pause').onclick = () => {
-  if (state === 'play') {
-    state = 'pause';
-    clear();
-    $('pause').textContent = 'Resume';
-    $('routeHint').textContent = routeHint();
-    $('notice').textContent = 'PAUSED';
-  } else if (state === 'pause') {
-    state = 'play';
-    $('pause').textContent = 'Pause';
-  }
+function pauseRun(reason = 'manual') {
+  if (state !== 'play' && state !== 'pause') return;
+  state = 'pause';
+  clear();
+  pauseReason = reason;
+  const ending = reason === 'finish';
+  setText('pauseTitle', ending ? 'End this run?' : 'Run paused');
+  setText('pauseNote', ending
+    ? 'Your current score will be saved.'
+    : reason === 'away' ? 'You switched away. Resume when ready.' : r.name + ' · ' + Math.floor(score).toLocaleString() + ' pts');
+  setText('resumeRun', ending ? 'Keep riding' : 'Resume ride');
+  $('jumpRight').closest('label').hidden = ending;
+  $('confirmFinish').hidden = !ending;
+  setText('pause', 'Resume');
+  if (!pauseDialog.open) pauseDialog.showModal();
+}
+function resumeRun() {
+  if (state !== 'pause') return;
+  if (document.hidden) return;
+  pauseReason = '';
+  state = 'play';
+  last = 0;
+  setText('pause', 'Pause');
+  if (pauseDialog.open) pauseDialog.close();
+}
+$('pause').onclick = () => state === 'pause' ? resumeRun() : pauseRun();
+$('resumeRun').onclick = resumeRun;
+$('finish').onclick = () => pauseRun('finish');
+$('confirmFinish').onclick = () => {
+  if (state === 'pause' && pauseReason === 'finish') finish(false);
 };
-$('finish').onclick = () => finish(false);
+pauseDialog.addEventListener('cancel', (e) => {
+  e.preventDefault();
+  resumeRun();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseRunIfPlaying();
+});
+window.addEventListener('pagehide', pauseRunIfPlaying);
+function pauseRunIfPlaying() {
+  if (state === 'play') pauseRun('away');
+}
 $('retry').onclick = () => start(r);
 $('back').onclick = menu;
 window.addEventListener('blur', clear);
@@ -996,13 +1076,20 @@ document.addEventListener(
 window.addEventListener('keydown', (e) => {
   if (state !== 'play') return;
   if (['ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
-  if (e.key === 'ArrowLeft') input = -1;
-  if (e.key === 'ArrowRight') input = 1;
-  if (e.key === ' ') jump();
+  if (e.key === 'Escape') pauseRun();
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    if (!e.repeat) steeringKeys.add(e.key);
+    if (steer === null) input = keyboardEdge();
+  }
+  if (e.key === ' ' && !e.repeat) jump();
 });
 window.addEventListener('keyup', (e) => {
-  if (e.key.startsWith('Arrow')) input = 0;
+  if (steeringKeys.delete(e.key) && steer === null) input = keyboardEdge();
 });
+function keyboardEdge() {
+  const key = Array.from(steeringKeys).at(-1);
+  return key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0;
+}
 menu();
 function frame(now) {
   let dt = last ? Math.min(0.12, (now - last) / 1000) : 0;
@@ -1017,7 +1104,10 @@ function frame(now) {
       update(step);
       dt -= step;
     }
-    if (state === 'play') draw();
+    if (state === 'play') {
+      refreshRunHud();
+      draw();
+    }
   }
   requestAnimationFrame(frame);
 }

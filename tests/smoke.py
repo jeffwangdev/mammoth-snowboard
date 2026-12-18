@@ -3,6 +3,7 @@
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 from pathlib import Path
+import os
 from playwright.sync_api import sync_playwright
 
 
@@ -13,7 +14,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright() as p:
     Thread(target=server.serve_forever, daemon=True).start()
-    browser = p.chromium.launch(executable_path="/usr/bin/chromium")
+    browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH", "/usr/bin/chromium") or None)
     page = browser.new_page(
         viewport=dict(width=390, height=844), device_scale_factor=3, has_touch=True, is_mobile=True
     )
@@ -24,6 +25,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     page.route("**/firebase-config.js*", lambda route: route.fulfill(
         content_type="application/javascript", body="const firebaseConfig = null;"
     ))
+    def end_run():
+        page.tap("#finish")
+        page.tap("#confirmFinish")
+
     page.goto(f"http://127.0.0.1:{server.server_port}/")
     ev = page.evaluate
     assert ev("riderReady") and all(ev("wipeoutReady")) and all(ev("resortReady"))
@@ -46,14 +51,14 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     page.wait_for_function("state==='lift' && !$('gondola').hidden && $('boarding').hidden")
     assert ev("world===undefined")
     page.wait_for_function("state==='play' && d>0 && r.len>5000")
-    page.tap("#finish")
+    end_run()
     page.tap("#back")
     page.tap('.pin[value="23"]')
     page.tap("#ride")
     page.wait_for_function("state==='lift' && !$('seated').hidden && $('emptySeat').hidden")
     page.tap("#skip")
     page.wait_for_function("state==='play' && d>0 && r.pin==='23'")
-    page.tap("#finish")
+    end_run()
     page.tap("#back")
     print(ev(Path("tests/gameplay.js").read_text()))
     page.wait_for_function(
@@ -61,7 +66,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     )
     page.tap("#retry")
     page.wait_for_function("d>0 && crashes===0 && !snack && !skierMeals && !mammothMeals")
-    page.tap("#finish")
+    end_run()
     page.tap("#back")
     page.tap('.pin[value="8"]')
     page.tap("#ride")
@@ -69,10 +74,49 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     page.wait_for_function("r.name==='Holiday' && d>0")
     page.tap("#pause")
     page.wait_for_function("state==='pause'")
-    page.tap("#pause")
+    page.tap("#resumeRun")
     page.wait_for_function("state==='play'")
-    page.tap("#finish")
+    end_run()
     page.tap("#back")
+    # Real browser touch events: a carve is held until release/cancel.
+    ev("start(realRuns[0]); objects=[]; next=Infinity; nextCrossing=Infinity; nextLandmark=Infinity")
+    cdp = page.context.new_cdp_session(page)
+    pad = page.locator("#pad").bounding_box()
+    px, py = pad["x"] + pad["width"] / 2, pad["y"] + pad["height"] / 2
+    def touch(action, points=()):
+        cdp.send("Input.dispatchTouchEvent", {
+            "type": action, "touchPoints": [{"x": x, "y": y, "id": i} for i, x, y in points]
+        })
+    touch("touchStart", [(1, px, py)])
+    touch("touchMove", [(1, px - 50, py)])
+    page.wait_for_function("input===-1 && $('edgeRail').dataset.edge==='-100'")
+    touch("touchCancel")
+    assert ev("input===0 && steer===null && gestures.size===0 && air===0")
+    page.tap("#jump")
+    page.wait_for_function("air>0 && $('padLabel').textContent.includes('Spin')")
+    assert ev("r===realRuns[0]")
+    ev("chase=true; gap=85; refreshRunHud()")
+    assert page.locator("#pursuit").evaluate("(e) => e.classList.contains('urgent')")
+    assert "CLOSE CALL" in page.inner_text("#pursuitText")
+    ev("chase=false; $('pursuit').hidden=true")
+    # Background transitions freeze simulation until an explicit resume, with clean input.
+    ev("input=1; Object.defineProperty(document,'hidden',{value:true,configurable:true}); document.dispatchEvent(new Event('visibilitychange'))")
+    assert ev("state==='pause' && pauseDialog.open && input===0")
+    frozen = ev("d")
+    ev("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_timeout(180)
+    assert ev("state==='pause'") and ev("d") == frozen
+    page.locator("#jumpRight").check()
+    page.tap("#resumeRun")
+    assert ev("$('runControls').lastElementChild.id==='jump'")
+    page.tap("#finish")
+    assert ev("state==='pause' && pauseReason==='finish' && $('results').hidden")
+    page.tap("#resumeRun")
+    assert ev("state==='play' && $('results').hidden")
+    end_run()
+    assert ev("state==='done' && !pauseDialog.open")
+    page.reload()
+    assert ev("$('jumpRight').checked && $('runControls').lastElementChild.id==='jump'")
     page.emulate_media(reduced_motion="reduce")
     page.set_viewport_size(dict(width=320, height=568))
     page.tap('.pin[value="3"]')
@@ -112,7 +156,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     assert ev("$('recapPose').classList.contains('giggle') && $('recapPose').naturalWidth === 1254")
     page.tap("#retry")
     assert ev("state==='play' && !caught && !snack")
-    page.tap("#finish")
+    end_run()
     assert not ev("$('recapPose').classList.contains('giggle')")
     # Local history uses one snapshot per run, separate from personal bests.
     page.set_viewport_size(dict(width=320, height=568))

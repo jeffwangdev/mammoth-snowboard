@@ -4,17 +4,17 @@
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <title>Adam's Dadchlelor Party Escape</title>
-    <link rel="stylesheet" href="style.css?v=28" />
+    <link rel="stylesheet" href="style.css?v=29" />
     <meta name="theme-color" content="#173d50" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="manifest.webmanifest" />
   </head>
   <body>
     <main>
-      <header><b>Adam's Dadchlelor Party Escape</b><small>MAMMOTH · V0.28</small></header>
+      <header><b>Adam's Dadchlelor Party Escape</b><small>MAMMOTH · V0.29</small></header>
       <section id="menu">
         <div class="menuTitle">
           <h1>Mammoth Mountain</h1>
@@ -89,10 +89,11 @@
         <div id="stage">
           <canvas id="canvas" width="600" height="760"></canvas>
           <div id="notice"></div>
+          <div id="pursuit" hidden><span aria-hidden="true">◆</span> <span id="pursuitText"></span></div>
           <div id="routeHint"></div>
         </div>
-        <div id="pad">← DRAG & HOLD TO CARVE →</div>
-        <nav>
+        <div id="pad"><span id="padLabel">← Drag and hold to carve →</span><span id="edgeRail" aria-hidden="true"><i></i></span></div>
+        <nav id="runControls" aria-label="Ride controls">
           <button id="jump">Jump</button><button id="grab">Frontflip</button
           ><button id="tail">Backflip</button><button id="pause">Pause</button
           ><button id="finish">Finish</button>
@@ -116,6 +117,14 @@
         </div>
       </section>
     </main>
+    <dialog id="runPause" aria-labelledby="pauseTitle" aria-describedby="pauseNote">
+      <div class="pauseKicker">MAMMOTH MOUNTAIN</div>
+      <h2 id="pauseTitle">Run paused</h2>
+      <p id="pauseNote"></p>
+      <button id="resumeRun" autofocus>Resume ride</button>
+      <label class="handOption"><input id="jumpRight" type="checkbox" /> Jump button on right</label>
+      <button id="confirmFinish">End run &amp; save score</button>
+    </dialog>
     <dialog id="leaderboard" aria-labelledby="boardTitle">
       <div class="boardHead">
         <h2 id="boardTitle">Leaderboard</h2>
@@ -141,18 +150,18 @@
       <h3>Recent runs on this device</h3>
       <div id="recentRuns"></div>
     </dialog>
-    <script src="terrain/routes.js?v=28"></script>
-    <script src="terrain/play.js?v=28"></script>
-    <script src="babyzilla.js?v=28"></script>
-    <script src="chase.js?v=28"></script>
-    <script src="results.js?v=28"></script>
-    <script src="assets/alpine/backups.js?v=28"></script>
-    <script src="directional.js?v=28"></script>
-    <script src="sprites.js?v=28"></script>
-    <script src="terrain/lifts.js?v=28"></script>
-    <script src="firebase-config.js?v=28"></script>
-    <script src="firestore.js?v=28"></script>
-    <script src="game.js?v=28"></script>
-    <script src="leaderboard.js?v=28"></script>
+    <script src="terrain/routes.js?v=29"></script>
+    <script src="terrain/play.js?v=29"></script>
+    <script src="babyzilla.js?v=29"></script>
+    <script src="chase.js?v=29"></script>
+    <script src="results.js?v=29"></script>
+    <script src="assets/alpine/backups.js?v=29"></script>
+    <script src="directional.js?v=29"></script>
+    <script src="sprites.js?v=29"></script>
+    <script src="terrain/lifts.js?v=29"></script>
+    <script src="firebase-config.js?v=29"></script>
+    <script src="firestore.js?v=29"></script>
+    <script src="game.js?v=29"></script>
+    <script src="leaderboard.js?v=29"></script>
   </body>
 </html>
