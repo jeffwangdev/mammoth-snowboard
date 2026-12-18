@@ -1,4 +1,9 @@
 # Changelog
+## V0.18 — Lift map and connected runs
+Pick one of ten lift tops on a shaded Mammoth map, preview the descent and watch Adam board a chair or the Panorama Gondola. Skip the three-second ride at any time. Reduced motion starts immediately.
+
+Fourteen mapped routes include a full Road Runner descent to Main Lodge. Long bends now call for sustained carving. The camera looks into the turn and Babyzilla's pursuit accounts for sideways travel. At McCoy Station steer left to finish or stay on the main trail to continue down Stump Alley with the same score and chase. Lodge and base scores are saved separately.
+
 ## V0.17 — Mapped runs and Babyzilla chase
 Added four scaled routes from mapped Mammoth trails with a live position inset and contour-based pacing. A wipeout stops the board for 0.43 seconds and plays a six-frame tumble. Babyzilla closes faster, with recovery protection on isolated falls. She can eat passed skiers and mammoths. The animated run recap includes time, speed, distance, clean landings, wipeouts, rings and both meal counts.
 

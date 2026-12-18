@@ -7,18 +7,68 @@
       content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
     />
     <title>Adam's Dadchlelor Party Escape</title>
-    <link rel="stylesheet" href="style.css?v=17" />
+    <link rel="stylesheet" href="style.css?v=18" />
     <meta name="theme-color" content="#173d50" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="manifest.webmanifest" />
   </head>
   <body>
     <main>
-      <header><b>Adam's Dadchlelor Party Escape</b><small>MAMMOTH · V0.17</small></header>
+      <header><b>Adam's Dadchlelor Party Escape</b><small>MAMMOTH · V0.18</small></header>
       <section id="menu">
-        <h1>Choose your run</h1>
+        <h1>Mammoth Mountain</h1>
+        <div id="instructions">Tap a lift at the top of its line to pick your run.</div>
+        <div class="resort">
+          <div id="mountainMap" role="group" aria-label="Mammoth lift summits">
+            <svg id="overlay" viewBox="0 0 400 320" aria-hidden="true">
+              <path id="ascent" />
+              <path id="links" />
+              <path id="routeBorder" />
+              <path id="descent" />
+              <g id="leaders"></g>
+              <circle id="passenger" r="7" />
+            </svg>
+            <span class="compass">N ↓</span>
+            <span class="summit">SUMMIT</span>
+            <span class="place" style="left: 10%; top: 46%">Eagle</span>
+            <span class="place" style="left: 21%; top: 76%">Canyon</span>
+            <span class="place" style="left: 56%; top: 62%">McCoy</span>
+            <span class="place" style="left: 53%; top: 89%">The Mill</span>
+            <span class="place" style="left: 75%; top: 89%">Main</span>
+          </div>
+          <div id="selection">
+            <div class="liftRow">
+              <select id="liftList" aria-label="Start lift"></select>
+              <span id="rating"></span>
+            </div>
+            <div id="choices"></div>
+            <div id="trip" aria-live="polite">
+              <strong id="trailNames"></strong>
+              <div id="metrics"></div>
+              <div id="tip"></div>
+            </div>
+            <button id="ride"></button>
+          </div>
+          <div id="transport" hidden>
+            <div id="sky">
+              <div id="trees"></div>
+              <div id="wire"></div>
+              <div id="carrier">
+                <img id="emptySeat" src="assets/alpine/chair.png" alt="" />
+                <img id="seated" src="assets/alpine/seated.png" alt="Adam riding the chairlift" />
+                <img id="gondola" src="assets/alpine/cabin.png" alt="Panorama Gondola" />
+              </div>
+              <img id="boarding" src="assets/alpine/center.png" alt="" />
+            </div>
+            <div class="liftRow"><strong id="arrival"></strong><button id="skip">Skip</button></div>
+          </div>
+        </div>
+        <details id="extras">
+          <summary>Classic runs, Dragons Tail &amp; endless</summary>
+          <div id="routes"><p>Loading lifts… If this stays visible, refresh the page.</p></div>
+        </details>
         <p>
-          Follow Mammoth trail lines and elevation contours with arcade scaling. For gameplay only.
+          Gold shows the lift. Orange shows your run. Dashes mark game connections. For play only.
           <small
             >© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · USGS 3DEP
             via <a href="https://github.com/helee-now/snowbuddy-ski-map-data">SnowBuddy</a> ·
@@ -28,7 +78,6 @@
             >)</small
           >
         </p>
-        <div id="routes"><p>Loading lifts… If this stays visible, refresh the page.</p></div>
         <p>
           Drag and hold to carve. Release to ride straight. Tap to jump; swipe left/right for spins, up for
           backflip, down for frontflip. Jump through gold rings and escape Babyzilla!
@@ -41,6 +90,7 @@
         <div id="stage">
           <canvas id="canvas" width="600" height="760"></canvas>
           <div id="notice"></div>
+          <div id="routeHint"></div>
         </div>
         <div id="pad">← DRAG & HOLD TO CARVE →</div>
         <nav>
@@ -65,14 +115,15 @@
         </div>
       </section>
     </main>
-    <script src="trails.js?v=17"></script>
-    <script src="terrain/routes.js?v=17"></script>
-    <script src="terrain/play.js?v=17"></script>
-    <script src="chase.js?v=17"></script>
-    <script src="results.js?v=17"></script>
-    <script src="assets/alpine/backups.js?v=17"></script>
-    <script src="directional.js?v=17"></script>
-    <script src="sprites.js?v=17"></script>
-    <script src="game.js?v=17"></script>
+    <script src="trails.js?v=18"></script>
+    <script src="terrain/routes.js?v=18"></script>
+    <script src="terrain/play.js?v=18"></script>
+    <script src="chase.js?v=18"></script>
+    <script src="results.js?v=18"></script>
+    <script src="assets/alpine/backups.js?v=18"></script>
+    <script src="directional.js?v=18"></script>
+    <script src="sprites.js?v=18"></script>
+    <script src="terrain/lifts.js?v=18"></script>
+    <script src="game.js?v=18"></script>
   </body>
 </html>

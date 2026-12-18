@@ -19,7 +19,8 @@ function updateChase(dt) {
   babyX += (x - babyX) * Math.min(1, dt * 2);
   // Close faster on long turns. Clean riding still lets Adam pull away.
   const rate = r.icon === '🟢' ? 0.69 : 0.75;
-  const pursuit = r.max * (rate + (0.055 * gap) / 540);
+  const pursuit =
+    r.max * (rate + (0.055 * gap) / 540) * (r.line && inv <= 0 ? routeSample(world, 'pursuit') : 1);
   const floor = protectedFall && inv > 0 ? rescueGap : 0;
   gap = clamp(gap + (speed - pursuit) * dt, floor, 540);
   if (gap < 30) {
@@ -56,6 +57,7 @@ function updateMeals(dt) {
   while (nextMammoth < world + H) {
     const z = nextMammoth;
     nextMammoth += 3660;
+    if (atStation(z)) continue;
     const side = Math.round((z - 790) / 3660) % 2 ? -1 : 1;
     const offset = Math.min(218, width(z) * 0.42);
     for (const bank of [side, -side]) {

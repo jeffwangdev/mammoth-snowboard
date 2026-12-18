@@ -53,6 +53,10 @@ let r = TRAILS[0],
 const gestures = new Map();
 function center(z) {
   if (r.line) return routeSample(z, 'offset');
+  if (r.station) {
+    const delta = z - r.station / 0.14;
+    z = r.station / 0.14 - 400 + Math.sign(delta) * Math.max(0, Math.abs(delta) - 400);
+  }
   return 300 + r.amp * (0.72 * Math.sin((z / r.wave) * 2 * Math.PI) + 0.65 * Math.sin((z / r.wave) * 3.1));
 }
 function width(z) {
@@ -61,35 +65,19 @@ function width(z) {
 function sx(v) {
   return v - cam + 300;
 }
+function recordKey() {
+  return r.station && d > r.station && !stoppedAtLodge ? r.lift + ' / Base' : r.lift;
+}
+let stoppedAtLodge = false;
 function best() {
-  return records[r.lift]?.score || 0;
+  return records[recordKey()]?.score || 0;
 }
 function menu() {
   state = 'menu';
   document.body.classList.remove('playing');
   $('menu').hidden = false;
   $('play').hidden = $('results').hidden = true;
-  const routes = $('routes');
-  routes.replaceChildren();
-  for (const mapped of [true, false]) {
-    const title = document.createElement('h2');
-    title.textContent = mapped ? 'Mapped Mammoth runs' : 'Classic arcade runs';
-    routes.append(title);
-    for (const t of TRAILS.filter((t) => Boolean(t.line) === mapped)) {
-      const b = document.createElement('button');
-      b.textContent = t.icon + ' ' + t.lift;
-      const info = document.createElement('small');
-      info.textContent =
-        (mapped
-          ? t.tag + ' · ' + (t.len / 1000).toFixed(2) + ' km · ' + t.drop + ' m drop'
-          : t.name + (t.base ? ' → ' + t.base : '')) +
-        ' · Best ' +
-        (records[t.lift]?.score || 0);
-      b.append(info);
-      b.onclick = () => start(t);
-      routes.append(b);
-    }
-  }
+  showLifts();
 }
 function clear() {
   input = 0;
@@ -103,6 +91,7 @@ function msg(s) {
 function start(t) {
   rideTime = catchTime = 0;
   r = t;
+  stoppedAtLodge = false;
   state = 'play';
   window.scrollTo(0, 0);
   x = cam = center(0);
@@ -145,6 +134,7 @@ function start(t) {
   $('play').hidden = false;
   document.body.classList.add('playing');
   $('pause').textContent = 'Pause';
+  $('routeHint').textContent = '';
   msg(r.name);
   populate();
 }
@@ -153,6 +143,10 @@ function add(z, x, type) {
 }
 function populate() {
   while (next < world + H + 240) {
+    if (atStation(next)) {
+      next += 160;
+      continue;
+    }
     let cc = center(next),
       ww = width(next) / 2,
       k = Math.random(),
@@ -169,8 +163,11 @@ function populate() {
       add(rz, rx, 'ring');
       next = rz + 350;
     } else add(next, xx, type);
-    for (let s of [-1, 1])
-      add(next + rnd(-30, 30), cc + s * (ww + rnd(35, 100)), r === TRAILS[5] ? 'rock' : 'tree');
+    for (const side of [-1, 1]) {
+      const z = next + rnd(-30, 30);
+      if (!atStation(z))
+        add(z, center(z) + side * (width(z) / 2 + rnd(35, 100)), r === TRAILS[5] ? 'rock' : 'tree');
+    }
     next += (r.gap * rnd(0.8, 1.25)) / (isFinite(r.len) ? 1 : Math.min(1.7, 1 + d / 2500));
   }
 }
@@ -215,10 +212,11 @@ function tweak() {
 }
 function finish(complete) {
   if (!['play', 'pause', 'catch'].includes(state)) return;
-  let old = best();
-  records[r.lift] = {
+  const old = best(),
+    key = recordKey();
+  records[key] = {
     score: Math.max(old, Math.floor(score)),
-    distance: Math.max(records[r.lift]?.distance || 0, Math.floor(d)),
+    distance: Math.max(records[key]?.distance || 0, Math.floor(d)),
   };
   try {
     localStorage.setItem('mammoth-v08-records', JSON.stringify(records));
@@ -251,7 +249,9 @@ function update(dt) {
     ww = width(world) / 2;
   x = clamp(x, cc - ww - 155, cc + ww + 155);
   let off = Math.abs(x - cc) > ww;
-  cam += (x - cam) * (1 - Math.exp(-dt * 4));
+  // Keep upcoming hazards visible on long traverses, even at full carve.
+  const lead = r.line ? clamp((center(world + 220) - cc) * 0.55, -112, 112) : 0;
+  cam += (x + lead - cam) * (1 - Math.exp(-dt * 4));
   let max = r.max + (isFinite(r.len) ? 0 : Math.min(175, d * 0.055)),
     wanted =
       max *
@@ -262,6 +262,7 @@ function update(dt) {
     speed += (Math.max(45, wanted) - speed) * dt * (wanted < speed ? 2.1 : inv > 0 ? 2.45 : 3.25);
   topSpeed = Math.max(speed, topSpeed);
   world += speed * dt;
+  const before = d;
   d += speed * dt * 0.14;
   if (!chase && d >= (isFinite(r.len) ? r.len * 0.45 : 900)) {
     chase = true;
@@ -272,6 +273,14 @@ function update(dt) {
   if (chase && updateChase(dt)) return;
   updateMeals(dt);
   score += speed * dt * (off ? 0.012 : 0.035);
+  if (r.station && before < r.station && d >= r.station && x < stationExit() && !air) {
+    stoppedAtLodge = true;
+    d = r.station;
+    finish(true);
+    return;
+  }
+  const currentLeg = legName(d);
+  if (legName(before) !== currentLeg) msg(currentLeg + ' → ' + r.base);
   if (air > 0) {
     air += az * dt;
     az -= 370 * dt;
@@ -341,6 +350,7 @@ function update(dt) {
   $('speed').textContent = Math.round(speed * 0.16) + ' MPH';
   $('distance').textContent = Math.floor(isFinite(r.len) ? Math.max(0, r.len - d) : d) + ' M';
   $('best').textContent = 'BEST ' + Math.max(best(), Math.floor(score));
+  $('routeHint').textContent = routeHint();
   $('notice').textContent =
     tt > 0
       ? toast
@@ -348,7 +358,7 @@ function update(dt) {
         ? 'BABYZILLA ' + Math.round(gap * 0.14) + 'm BEHIND'
         : off
           ? 'DEEP SNOW — RETURN TO TRAIL'
-          : r.name;
+          : currentLeg;
   $('pad').textContent = air
     ? '↔ SPIN · ↕ FLIP'
     : Math.abs(input) < 0.05
@@ -577,7 +587,7 @@ function placeTowers() {
     nextCrossing += crossingInterval;
     // Try an earlier crossing if an obstacle occupies the first site.
     for (const z of [slot - 100, slot - 245]) {
-      if (z > r.len / 0.14 - 380) continue;
+      if (atStation(z) || z > r.len / 0.14 - 380) continue;
       const left = towerPosition(z, -1),
         right = towerPosition(z, 1);
       if (!left || !right) continue;
@@ -619,7 +629,13 @@ function drawForest() {
     const mid = sx(center(z)),
       half = width(z) / 2;
     for (const side of [-1, 1]) {
-      for (let layer = 0; layer < 6; layer++) {
+      // A traverse can put the centerline a full screen off to the side.
+      // Fill to the visible edge, skipping rows of trees outside the view.
+      const bank = mid + side * (half + 18);
+      const near = side === 1 ? -bank : bank - W;
+      const startLayer = Math.max(0, Math.floor((near - 100) / 54));
+      const endLayer = Math.ceil((near + W + 70) / 54);
+      for (let layer = startLayer; layer < endLayer; layer++) {
         const hash = Math.imul(row + side * 199, 1597334677) ^ Math.imul(layer + 23, 3812015801);
         const seed = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b);
         const px = mid + side * (half + 18 + layer * 54 + ((seed >>> 12) & 31));
@@ -641,7 +657,8 @@ function drawResort() {
     const z = 180 + i * spacing,
       y = z - world + P;
     const name = stops[i % stops.length];
-    if (name === 'cabin' || name === 'mammoth') continue;
+    if (atStation(z) || ((r.line || r.station) && name === 'lodge') || name === 'cabin' || name === 'mammoth')
+      continue;
     const image = alpine.get(name);
     if (!image) continue;
     const preferred = i % 2 ? 1 : -1;
@@ -708,6 +725,7 @@ function draw() {
     line(sx(a.x), a.z - world + P, sx(b.x), b.z - world + P, '#a9cbdc88', 3);
   }
   drawResort();
+  drawStation();
   drawHerd();
   drawCrossings();
   let sorted = objects.slice().sort((a, b) => a.z - b.z);
@@ -719,16 +737,19 @@ function draw() {
   if (isFinite(r.len)) {
     box(15, 12, 570, 5, '#a5c6d7');
     box(15, 12, 570 * clamp(d / r.len, 0, 1), 5, '#268c88');
+    if (r.station) box(12 + (570 * r.station) / r.len, 8, 6, 13, '#d85d29');
     let yy = r.len / 0.14 - world + P;
     if (yy < H + 100) {
       let xx = sx(center(r.len / 0.14));
       if (r.line) {
+        const lodge = alpine.get('lodge');
+        if (lodge && /Lodge|Mill/.test(r.base)) g.drawImage(lodge, xx - 85, yy + 4, 170, 170);
         line(xx - 116, yy, xx + 116, yy, '#173d50', 6);
         for (let i = -112; i < 112; i += 16) box(xx + i, yy - 3, 8, 6, 'white');
         g.fillStyle = '#173d50';
         g.font = 'bold 20px system-ui';
         g.textAlign = 'center';
-        g.fillText('FINISH', xx, yy - 14);
+        g.fillText(r.base === 'Trail end' ? 'FINISH' : r.base.toUpperCase(), xx, yy - 14);
         return;
       }
       box(xx - 100, yy - 65, 200, 65, '#a67b59');
@@ -810,6 +831,7 @@ $('pause').onclick = () => {
     state = 'pause';
     clear();
     $('pause').textContent = 'Resume';
+    $('routeHint').textContent = routeHint();
     $('notice').textContent = 'PAUSED';
   } else if (state === 'pause') {
     state = 'play';

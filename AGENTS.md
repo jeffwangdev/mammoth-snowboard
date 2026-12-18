@@ -42,3 +42,6 @@ Sprite playback and crop corrections live in sprites.js. Keep procedural renderi
 
 ## V0.17
 The owner requested that future changes be tested, committed and published to GitHub Pages by default. Verify the deployment for the pushed commit. Preserve concurrent work. See terrain/README.md for licensed data and tests/smoke.py for browser checks. V0.17 covers the chase, results and four mapped courses. Online leaderboard and branching lift connections remain future work.
+
+## V0.18
+Use terrain/build.py to rebuild the lift terminals, trail database and shaded map from the pinned archive. See terrain/README.md for projection and game links. Keep the station finish optional and the through run continuous. The default release workflow in V0.17 still applies.

@@ -10,7 +10,16 @@ function showRecap(complete, previous) {
     : complete
       ? 'You escaped!'
       : 'Run finished';
-  $('courseName').textContent = r.name + '  /  ' + (r.line ? 'Mapped run' : r.base || 'Endless');
+  $('courseName').textContent =
+    r.name +
+    '  /  ' +
+    (stoppedAtLodge
+      ? 'McCoy Station'
+      : complete
+        ? r.base
+        : legName(d) === r.name
+          ? 'Run report'
+          : legName(d));
   $('record').textContent = record ? 'New personal best' : 'Personal best · ' + best().toLocaleString();
   $('recapArt').src = caught
     ? 'assets/sprites/babyzilla/young.png'

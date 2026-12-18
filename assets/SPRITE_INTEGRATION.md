@@ -22,3 +22,6 @@ GPT Image supplied three mammoth poses, three forest variants and the lift tower
 
 ## V0.17
 GPT Image generated six wipeout poses using the approved alpine left2.png reference. Frames 0–5 in assets/wipeout are 256 px RGBA. Each draws with its own vertical offset during the stop, tumble, impact and recovery. The original crash and recovery clips remain as backups.
+
+## V0.18
+GPT Image generated the empty and occupied chairlift using assets/alpine/center.png as the visual reference. The two transparent 280 × 362 px frames in assets/alpine/chair.png and seated.png share a cable grip at about (140, 28). The boarding sequence uses the existing downhill pose and the Panorama ride uses cabin.png. The menu loads these before play and skips the sequence for reduced motion or unavailable art.
