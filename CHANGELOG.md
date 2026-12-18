@@ -1,5 +1,12 @@
 # Changelog
 
+## V0.29 — Better phone controls
+
+- Pause automatically when the game goes into the background; resume without losing the run or retaining stale steering.
+- Confirm before ending a run. Choose which side the Jump button sits on, and keep the setting between visits.
+- Read clearer speed and distance, see steering input, and track Babyzilla’s gap separately from trick and route messages.
+- Keep existing routes, run history and shared leaderboard rules unchanged.
+
 ## V0.28 — Babyzilla’s new stare
 
 Babyzilla has a fixed smile, one black eye and one icy blue eye. Her pink hair ribbon and bow tie, snowsuit and human limbs stay with her through the chase. The new expressions carry through the grab, bite and caught recap.
