@@ -6,7 +6,7 @@ V0.29 runs as classic scripts in the order listed at the end of index.html. Edit
 | --- | --- | --- |
 | Start | terrain/lifts.js, style.css | Ten lift tops, 13 selectable descents. The three-second ride has skip and reduced-motion paths. |
 | Trails | terrain/play.js | All 13 courses use mapped profiles and headings. Use [the terrain guide](../terrain/README.md) for data and access links. |
-| Run | game.js | Menu → lift → play → catch or finish → results. Pause and retry retain the selected route. Hiding the page pauses the run until explicit resume. Finish requires confirmation. The Jump button side is a device-local preference. Touch movement accumulates over 44 CSS pixels per direction. Release straightens. A ground tap jumps. In air, swipe sideways to spin or vertically to flip. Physics steps are capped at 20 ms. |
+| Run | game.js | Menu → lift → play → catch or finish → results. Pause and retry retain the selected route. Hiding the page pauses the run until explicit resume. The top HUD Pause button opens the resume and guarded End run actions. There are no bottom buttons. Touch movement accumulates over 44 CSS pixels per direction. Release straightens. A ground tap jumps. In air, swipe sideways to spin or vertically to flip. Physics steps are capped at 20 ms. |
 | Chase | chase.js, babyzilla.js | Starts at 45% of the route. Isolated crashes get recovery protection. Repeated falls are dangerous. Babyzilla can eat passed skiers and mammoths. |
 | Artwork | directional.js, sprites.js | Signed edge selects the ride pose. Right carves show the back of the jacket. Physics drives air tricks and recovery. Approved PNGs live under assets. See [sprite notes](../assets/SPRITE_INTEGRATION.md). |
 | Finish | game.js, results.js | Scores persist locally under `mammoth-v08-records`. The base finish uses a separate ` / Base` suffix. The recap and run history share one snapshot of all eight stats. |
@@ -24,7 +24,7 @@ V0.29 runs as classic scripts in the order listed at the end of index.html. Edit
 ## Camera and trail
 
 - World coordinates use lateral x and downhill z. Distance is 0.14 m per downhill pixel. The canvas shows 600 world pixels across. Height adapts to the play area between 760 and 1200. `sx(v)` keeps the rider at half width. The board sits 26 pixels below mid-height to center the standing pose.
-- `width(z)` adds 465 to each course width before the existing 80–100% variation. Even the narrowest section exceeds the viewport. Grooming lines show the turn when the banks are offscreen. Keep spawn and cleanup distances relative to the visible area above and below the board.
+- `width(z)` adds 690 to each course width before the existing 80–100% variation. Even the narrowest section exceeds the viewport. The groomed trail is about 24–28% wider than V0.29. Grooming lines show the turn when the banks are offscreen. Keep spawn and cleanup distances relative to the visible area above and below the board.
 - McCoy's divider sits 85 world pixels left of the centerline. Cross to the left on the snow to stop. Riding through carries time, chase, rings and score onto Stump Alley.
 
 ## Crash timing
@@ -50,4 +50,10 @@ For other obstacles, airborne checks and browsers that block canvas reads, the g
 
 Signs and groomers alternate every 1830 pixels starting at 180. Each gets a fixed position on a clear side of the trail, away from the station and finish. The drawing and hit test use the same object. A struck obstacle draws behind the rider during the tumble.
 
-A missing obstacle sprite cannot cause a crash. Rocks are drawn directly. At 20 units of air or higher only towers remain solid. Ramp chevrons point down the screen toward the landing. Ramps and rings use their own 55-pixel horizontal reach. Forest layers, lodge artwork and mammoths are decorative.
+A missing obstacle sprite cannot cause a crash. Rocks are drawn directly. At 20 units of air or higher only towers remain solid. Ramp chevrons point down the screen toward the landing. Ramps use their drawn width and rings have a 55-pixel horizontal reach. Forest layers, lodge artwork and mammoths are decorative.
+
+## Terrain park
+
+The run opens with a small center jump. Further down, park slots alternate with hazards. Ride through a labeled small, medium, or big ramp to launch automatically; the size controls airtime. Golden rings add points on a clean landing. Line up with the entry wedge to ride a rail or fun box automatically. A complete grind awards 450 or 250 points respectively; tapping early hops off without the grind bonus. Features leave space to bypass and stay clear of the McCoy fork and finish.
+
+Touch: drag to carve and tap the hill or steering strip to ollie. Swipe in air to spin or flip. Keyboard: arrows to steer or spin in air, Space to jump, Z/X to flip, Escape to pause.

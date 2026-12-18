@@ -1,5 +1,11 @@
 # Changelog
 
+## V0.30 — Terrain park laps
+
+- Trails are about a quarter wider, with open bypass lanes around park features.
+- Three jump sizes give distinct airtimes. Ride straight onto rails and fun boxes for a clean-grind bonus, or tap to hop off early.
+- The bottom button row is gone. Tap the snow or steering strip to jump, and use the top Pause button to resume or end a run.
+
 ## V0.29 — Better phone controls
 
 - Pause automatically when the game goes into the background; resume without losing the run or retaining stale steering.

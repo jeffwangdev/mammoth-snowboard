@@ -49,6 +49,7 @@ function updateChase(dt) {
 function crash() {
   if (inv > 0) return;
   crashes++;
+  grinding = null;
   // Capture the visible stance before the stop resets steering.
   crashStyle = Math.abs(edge) < neutralEdge ? 'straight' : edge < 0 ? 'frontside' : 'backside';
   // One isolated fall gets room to stand back up. Never increase the
