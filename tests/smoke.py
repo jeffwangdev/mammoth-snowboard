@@ -115,6 +115,19 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     assert ev("state==='play' && $('results').hidden")
     end_run()
     assert ev("state==='done' && !pauseDialog.open")
+    # With real mobile touch events, tap off a rail and swipe a spin.
+    ev("""() => {
+        start(realRuns[0]); objects=[]; next=nextCrossing=nextLandmark=nextMammoth=Infinity;
+        const rail = add(5, x, 'grind', {kind:'rail'});
+        while (world < rail.z + parkRails.rail.length * 0.4) update(0.02);
+    }""")
+    page.touchscreen.tap(px, py)
+    assert ev("air > 0 && grindTrick && !grinding")
+    touch("touchStart", [(1, px, py)])
+    touch("touchMove", [(1, px + 48, py)])
+    touch("touchEnd")
+    page.wait_for_function("landings===1 && toast==='GRIND COMBO +500'")
+    end_run()
     page.reload()
     assert page.locator("#runControls, #jump, #grab, #tail, #jumpRight").count() == 0
     page.emulate_media(reduced_motion="reduce")

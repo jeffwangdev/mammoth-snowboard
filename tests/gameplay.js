@@ -190,6 +190,42 @@
   }
   check(parkJumps.small.launch < parkJumps.medium.launch && parkJumps.medium.launch < parkJumps.large.launch,
     'distinct jump airtimes');
+  // A centered rider should actually collect the generated ring, including
+  // big jumps at slow entry and full speed across the mapped routes.
+  const checkedJumps = new Set();
+  for (const route of realRuns) {
+    start(route);
+    for (world = 0; world < route.len / 0.14; world += 950) populate();
+    const pairs = objects.filter(o => o.type === 'ramp').map(ramp =>
+      [ramp, objects.find(o => o.type === 'ring' && o.rampZ === ramp.z)]);
+    check(pairs.length > 0, 'no rings to test');
+    for (const [ramp, ring] of pairs) {
+      check(ring, ramp.kind + ' missing ring');
+      checkedJumps.add(ramp.kind);
+      for (const pace of [0.62, 0.92, 1.08]) {
+        isolate(route);
+        world = ramp.z - 9;
+        x = ramp.x;
+        speed = route.max * routeSample(world, 'pace') * pace;
+        const target = add(ring.z, ring.x, 'ring', { height: ring.height });
+        // Match spawn order: process the ramp before its ring.
+        objects.unshift({ ...ramp, used: false });
+        let cross;
+        for (let i = 0; i < 210 && !landings; i++) {
+          update(0.02);
+          if (!cross && world >= ring.z) cross = { air, speed, miss: x - ring.x, height: ring.height };
+        }
+        check(target.used && rings === 1 && landings === 1 && score >= 625,
+          ramp.kind + ' jumped past the ring at entry pace ' + pace + ': ' + JSON.stringify({ cross, world, z: ramp.z, rings, landings, inv, score }));
+      }
+    }
+  }
+  isolate(realRuns[0]);
+  check(checkedJumps.size === 3, 'missing coverage of a jump size');
+  add(8, x, 'ring', { height: parkJumps.large.launch ** 2 / (2 * gravity) });
+  update(0.02);
+  check(!rings && !points, 'big jump ring collected from the ground');
+
   for (const kind of ['rail', 'box']) {
     const profile = parkRails[kind];
     isolate(realRuns[0]);
@@ -197,18 +233,39 @@
     update(0.02);
     check(grinding === grind && grind.used && riderY() === P - profile.lift, kind + ' ride-on capture');
     while (grinding) update(0.02);
-    check(score > profile.points && score < profile.points + 30 && toast.includes('CLEAN GRIND'), kind + ' completion bonus');
+    check(grind.earned === profile.points && Math.abs(score - world * 0.035 - profile.points) < 0.01,
+      kind + ' completion score');
     update(0.02);
-    check(score < profile.points + 30, kind + ' duplicate bonus');
+    check(Math.abs(score - world * 0.035 - profile.points) < 0.01, kind + ' duplicate completion');
+    jump();
+    check(grindTrick && air > 0, kind + ' hop grace after riding all the way');
+    while (air) update(0.02);
+    check(landings === 0 && Math.abs(score - world * 0.035 - profile.points) < 0.01, kind + ' empty hop awarded a bonus');
+
     isolate(realRuns[0]);
     add(5, x + profile.half + 30, 'grind', { kind });
     update(0.02);
     check(!grinding && !air && !crashes, kind + ' blocks the bypass');
-    add(world + 5, x, 'grind', { kind });
-    update(0.02);
-    check(grinding, kind + ' missing second entry');
+    const partial = add(world + 5, x, 'grind', { kind });
+    while (world < partial.z + profile.length * 0.45) update(0.02);
+    check(grinding && partial.earned > 0 && partial.earned < profile.points, kind + ' partial grind');
     jump();
-    check(!grinding && air > 0 && score < profile.points, kind + ' jump exit');
+    const paid = partial.earned;
+    check(!grinding && air > 0 && grindTrick, kind + ' jump exit');
+    trick(100, 0);
+    for (let i = 0; i < 100 && air; i++) update(0.02);
+    check(landings === 1 && toast === 'GRIND COMBO +500' &&
+      Math.abs(score - world * 0.035 - paid - 500) < 0.01, kind + ' combo scoring');
+
+    isolate(realRuns[0]);
+    const wipeout = add(5, x, 'grind', { kind });
+    while (world < wipeout.z + profile.length * 0.45) update(0.02);
+    jump();
+    trick(0, -100);
+    const prior = score;
+    crash();
+    check(!grinding && !grindTrick && !grindExitUntil && !points && score === prior,
+      kind + ' crash must keep earned grind points but clear the pending bonus');
   }
   // Traverse a lane that would have been powder before widening.
   isolate(realRuns[0]);

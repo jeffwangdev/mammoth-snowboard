@@ -73,16 +73,45 @@ function setText(id, value) {
 }
 // Arcade terrain park. Each feature has a clear bypass and a distinct silhouette.
 const parkJumps = {
-  small: { label: 'SMALL JUMP', half: 42, depth: 23, launch: 294, ringAt: 0.57, color: '#16826f' },
-  medium: { label: 'MEDIUM JUMP', half: 55, depth: 30, launch: 350, ringAt: 0.72, color: '#186897' },
-  large: { label: 'BIG JUMP', half: 72, depth: 44, launch: 430, ringAt: 0.94, color: '#bf501c' },
+  small: { label: 'SMALL JUMP', half: 42, depth: 23, launch: 294, color: '#16826f' },
+  medium: { label: 'MEDIUM JUMP', half: 55, depth: 30, launch: 350, color: '#186897' },
+  large: { label: 'BIG JUMP', half: 72, depth: 44, launch: 430, color: '#bf501c' },
 };
 const parkRails = {
   box: { label: 'FUN BOX', half: 33, length: 130, lift: 8, points: 250, color: '#167a73' },
   rail: { label: 'GRIND RAIL', half: 24, length: 170, lift: 15, points: 450, color: '#923571' },
 };
 const parkLine = ['small', 'rail', 'medium', 'box', 'large'];
-let parkSlot, grinding;
+const gravity = 370, airScale = 0.72, ringRadius = 48, airSafeWidth = 0.65;
+const grindTrickBonus = 150, grindHopGrace = 0.24, minBonusGrind = 0.25;
+let parkSlot, grinding, grindExitUntil, grindTrick;
+
+function parkRing(z, ramp) {
+  // Center the ring near the top of this ramp's arc rather than using a
+  // fixed height. Use this section's cruising pace to place it downhill.
+  const apexTime = ramp.launch / gravity;
+  const startPace = routeSample(z, 'pace');
+  const midPace = routeSample(z + r.max * startPace * apexTime / 2, 'pace');
+  return {
+    z: z + r.max * (startPace + midPace) / 2 * apexTime,
+    height: 1 + ramp.launch * apexTime / 2,
+  };
+}
+function parkJumpLane(z, ringZ, wantedX) {
+  // Line up the ramp and hoop inside the airborne edge-assist corridor.
+  // A sharp traverse can otherwise pull a centered rider off the hoop.
+  const finish = ringZ + r.max * 0.43;
+  const samples = Math.ceil((finish - z) / 45);
+  const bypass = width(z) / 2 - 192;
+  let left = center(z) - bypass, right = center(z) + bypass;
+  for (let i = 0; i <= samples; i++) {
+    const at = z + (finish - z) * i / samples;
+    const half = width(at) * airSafeWidth / 2 - 18;
+    left = Math.max(left, center(at) - half);
+    right = Math.min(right, center(at) + half);
+  }
+  return left <= right ? clamp(wantedX, left, right) : null;
+}
 function center(z) {
   return routeSample(z, 'offset');
 }
@@ -158,6 +187,8 @@ function start(t) {
   next = 400;
   parkSlot = 0;
   grinding = null;
+  grindExitUntil = 0;
+  grindTrick = false;
   objects = [];
   tracks = [];
   snow = [];
@@ -195,19 +226,24 @@ function populate() {
       const kind = parkLine[index % parkLine.length];
       const ramp = parkJumps[kind];
       const rail = parkRails[kind];
-      const end = next + (ramp ? r.max * ramp.ringAt : rail.length);
+      const ring = ramp ? parkRing(next, ramp) : null;
+      const end = ring ? ring.z : next + rail.length;
       // Leave the McCoy fork and the finish clear, even when the launch itself is outside them.
-      const runout = end + (ramp ? (2 * ramp.launch / 370 * r.max * 1.2 - (end - next)) : r.max);
+      const runout = ramp ? next + 2 * ramp.launch / gravity * r.max * 1.2 : end + r.max;
       if (atStation(end) || atStation(runout) || runout > r.len / 0.14 - 140) {
         next += 190;
         continue;
       }
       // Start with an easy center jump; alternate short moves left and right thereafter.
       const lane = index === 0 ? 0 : (index % 2 ? 1 : -1) * (kind === 'large' ? 115 : 85);
-      const xx = cc + lane;
+      const xx = ring ? parkJumpLane(next, end, cc + lane) : cc + lane;
+      if (xx === null) {
+        next += 190;
+        continue;
+      }
       if (ramp) {
         add(next, xx, 'ramp', { kind });
-        add(end, xx, 'ring', { height: kind === 'large' ? 130 : 80 });
+        add(end, xx, 'ring', { height: ring.height, rampZ: next });
         next = runout + 165;
       } else {
         add(next, xx, 'grind', { kind });
@@ -229,10 +265,14 @@ function populate() {
 }
 function jump(profile) {
   if (state !== 'play' || air > 0 || inv > 0.35) return;
-  const railHop = !!grinding;
+  const ride = grinding;
+  const railHop = !profile && (ride || rideTime < grindExitUntil);
+  const exit = ride ? scoreGrind(ride) : null;
+  grindTrick = !!railHop && (!exit || exit.progress >= minBonusGrind);
   grinding = null;
-  air = 1;
-  az = profile?.launch ?? (railHop ? 215 : 250);
+  grindExitUntil = 0;
+  air = 1 + (ride ? parkRails[ride.kind].lift / airScale : 0);
+  az = profile?.launch ?? (railHop ? 270 : 250);
   launchSpeed = az;
   spin = goal = grab = points = flip = flipGoal = 0;
   grabUsed = false;
@@ -246,27 +286,42 @@ function jump(profile) {
     p.ty = p.ly;
     p.used = false;
   }
-  msg(profile?.label ?? (railHop ? 'HOP OFF' : 'OLLIE'));
+  msg(profile?.label ?? (railHop
+    ? (exit?.earned ? 'HOP OFF · GRIND +' + exit.earned : 'HOP OFF')
+    : 'OLLIE'));
 }
+
+function scoreGrind(o) {
+  const profile = parkRails[o.kind];
+  const progress = clamp((world - o.z) / profile.length, 0, 1);
+  const earned = Math.floor(profile.points * progress);
+  score += earned - o.earned;
+  o.earned = earned;
+  return { progress, earned };
+}
+
 function startGrind(o) {
   const profile = parkRails[o.kind];
   // A flared ride-on entrance helps on touchscreens. Missing it is harmless.
   if (air || inv > 0 || grinding || Math.abs(x - o.x) > profile.half + 14) return;
   grinding = o;
+  o.earned = 0;
+  scoreGrind(o);
+  grindExitUntil = 0;
   vx = edge = 0;
   msg(profile.label + ' · RIDING');
 }
 function trick(dx, dy) {
   if (state !== 'play' || air <= 0) return;
   if (Math.abs(dx) > Math.abs(dy)) {
-    let rem = (az + Math.sqrt(az * az + 740 * air)) / 370;
+    let rem = (az + Math.sqrt(az * az + 2 * gravity * air)) / gravity;
     if (Math.abs(goal - spin) > 0.1 || rem < 0.24) return;
     goal += Math.sign(dx) * Math.PI * 2;
     spinCount++;
     points += 350;
     msg(spinCount === 1 ? '360 SPIN' : spinCount === 2 ? 'DOUBLE 360' : 'TRIPLE 360');
   } else {
-    let rem = (az + Math.sqrt(az * az + 740 * air)) / 370;
+    let rem = (az + Math.sqrt(az * az + 2 * gravity * air)) / gravity;
     if (Math.abs(flipGoal - flip) > 0.1 || rem < 0.3) return;
     flipGoal += Math.sign(dy) * Math.PI * 2;
     points += 500;
@@ -418,7 +473,7 @@ function update(dt) {
   if (air > 0) {
     let future = center(world + speed * 0.35),
       half = width(world + speed * 0.35) / 2;
-    let safe = clamp(x, future - half * 0.65, future + half * 0.65);
+    let safe = clamp(x, future - half * airSafeWidth, future + half * airSafeWidth);
     vx += (clamp((safe - x) * 3, -170, 170) - vx) * Math.min(1, dt * 5);
   }
   if (grinding) {
@@ -440,11 +495,12 @@ function update(dt) {
   const previousWorld = world;
   world += speed * dt;
   if (grinding) {
-    const profile = parkRails[grinding.kind];
-    if (world >= grinding.z + profile.length) {
+    const { progress, earned } = scoreGrind(grinding);
+    if (progress >= 1) {
       grinding = null;
-      score += profile.points;
-      msg('CLEAN GRIND +' + profile.points);
+      // Give touch players a brief window to pop after the end of the deck.
+      grindExitUntil = rideTime + grindHopGrace;
+      msg('CLEAN GRIND +' + earned);
     }
   }
   const before = d;
@@ -469,7 +525,7 @@ function update(dt) {
   if (legName(before) !== currentLeg) msg(currentLeg + ' → ' + r.base);
   if (air > 0) {
     air += az * dt;
-    az -= 370 * dt;
+    az -= gravity * dt;
     let diff = goal - spin;
     spin += Math.sign(diff) * Math.min(Math.abs(diff), dt * 11.5);
     grab = Math.max(0, grab - dt);
@@ -479,11 +535,13 @@ function update(dt) {
       air = 0;
       if (Math.abs(goal - spin) > 0.38 || Math.abs(flipGoal - flip) > 0.38) crash();
       else if (points) {
-        let p = Math.floor(points * (points > 350 ? 1.25 : 1));
-        score += p;
+        const p = Math.floor(points * (points > 350 ? 1.25 : 1));
+        const combo = grindTrick && (goal || flipGoal) ? grindTrickBonus : 0;
+        score += p + combo;
         landings++;
-        msg('CLEAN LANDING +' + p);
+        msg(combo ? 'GRIND COMBO +' + (p + combo) : 'CLEAN LANDING +' + p);
       }
+      grindTrick = false;
       spin = goal = points = grab = flip = flipGoal = 0;
       for (let [id, p] of gestures) {
         // A touch that crossed an aerial phase must never become a tap-to-jump.
@@ -509,9 +567,11 @@ function update(dt) {
         if (Math.abs(o.x - x) <= profile.half && !grinding) jump(profile);
       }
     } else if (o.type === 'ring') {
-      if (Math.abs(o.z - world) >= Math.max(14, speed * dt + 5) || Math.abs(o.x - x) >= 55) continue;
+      if (Math.abs(o.z - world) >= Math.max(14, speed * dt + 5) || Math.abs(o.x - x) > ringRadius + 7) continue;
       const height = o.height || 80;
-      if (air > height - 40 && air < height + 110) {
+      // Use the same airborne projection and radius as the visible ring,
+      // with a few pixels of forgiveness for discrete animation steps.
+      if (air > 0 && Math.abs(air - height) * airScale <= ringRadius + 6) {
         o.used = true;
         rings++;
         points += 500;
@@ -559,7 +619,7 @@ function refreshRunHud() {
     threat.classList.toggle('urgent', urgent);
     setText('pursuitText', (urgent ? 'CLOSE CALL · ' : 'BABYZILLA · ') + Math.round(gap * 0.14) + ' m back');
   }
-  setText('padLabel', grinding ? 'Tap to hop off' : air
+  setText('padLabel', grinding ? 'Tap to hop off · +' + grinding.earned : air
     ? '↔ Spin · ↕ Flip'
     : Math.abs(input) < 0.05
       ? 'Drag to carve · Tap to jump'
@@ -597,16 +657,6 @@ function box(x, y, w, h, col) {
   g.fillStyle = col;
   g.fillRect(x, y, w, h);
 }
-// Animation is deterministic and reads only the simulation clock. Obstacle
-// positions remain the collision anchors, including during gusts and turns.
-function parkLabel(label, y, color) {
-  g.font = '900 15px system-ui';
-  const half = g.measureText(label).width / 2 + 8;
-  box(-half, y - 18, half * 2, 22, color);
-  g.fillStyle = 'white';
-  g.textAlign = 'center';
-  g.fillText(label, 0, y - 2);
-}
 function obj(o) {
   const y = o.z - world + P,
     x = sx(o.x);
@@ -618,14 +668,14 @@ function obj(o) {
   g.lineCap = 'round';
   switch (o.type) {
     case 'ring': {
-      g.translate(0, -(o.height || 80) * 0.72);
+      g.translate(0, -(o.height || 80) * airScale);
       for (const [color, weight] of [
         ['#b76c22', 11],
         ['#ffc43c', 8],
         ['#ffefa0', 3],
       ]) {
         g.beginPath();
-        g.arc(0, 0, 48, 0, Math.PI * 2);
+        g.arc(0, 0, ringRadius, 0, Math.PI * 2);
         g.strokeStyle = color;
         g.lineWidth = weight;
         g.stroke();
@@ -633,7 +683,7 @@ function obj(o) {
       g.rotate(rideTime * 3 + phase);
       for (const side of [-1, 1]) {
         g.beginPath();
-        g.arc(0, 0, 48, -0.45, 0.04);
+        g.arc(0, 0, ringRadius, -0.45, 0.04);
         g.lineWidth = 5;
         g.strokeStyle = '#fff';
         g.stroke();
@@ -739,28 +789,22 @@ function obj(o) {
       );
       break;
     case 'ramp': {
-      const { half, depth, label, color } = parkJumps[o.kind] || parkJumps.medium;
+      const { half, depth, color } = parkJumps[o.kind] || parkJumps.medium;
       const lip = half * 0.92;
       oval(4, 12, half + 4, 13, '#92b7d4');
       poly([[-half, -depth], [half, -depth], [lip, 18], [-lip, 18]], '#a2cde5');
       poly([[-half, -depth], [half, -depth], [lip, 0], [-lip, 0]], '#faffff');
       line(-lip, 0, lip, 0, color, 5);
-      for (const side of [-1, 1]) {
-        const pole = side * half;
-        line(pole, -depth, pole, -depth - 26, '#345269', 3);
-        poly([[pole, -depth - 26], [pole + side * 14, -depth - 21], [pole, -depth - 15]], color);
-      }
       for (let i = 0; i < 2; i++) {
         const ty = -depth + 6 + 14 * i;
         const paint = o.used ? '#76aac6' : color;
         line(-15, ty, 0, ty + 8, paint, 4);
         line(0, ty + 8, 15, ty, paint, 4);
       }
-      parkLabel(label, -depth - 14, color);
       break;
     }
     case 'grind': {
-      const { half, length, lift, label, color } = parkRails[o.kind];
+      const { half, length, lift, color } = parkRails[o.kind];
       const deck = o.kind === 'box' ? 23 : 6;
       poly([[-half - 5, -27], [half + 5, -27], [deck, -lift + 4], [-deck, -lift + 4]], '#b2d9e9');
       line(-deck - 2, -lift, -deck - 2, length - lift, '#30485e', 5);
@@ -770,7 +814,6 @@ function obj(o) {
       line(-deck + 3, -lift, -deck + 3, length - lift, '#e1f7ff', 2);
       line(deck - 2, -lift, deck - 2, length - lift, '#ffffff90', 2);
       line(-half, -28, half, -28, color, 3);
-      parkLabel(label, -36, color);
       break;
     }
   }
