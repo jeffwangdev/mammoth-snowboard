@@ -16,3 +16,6 @@ The directional renderer articulates the face and sleeves independently around t
 
 ## V0.16.1
 The illustrated PNGs in assets/alpine supersede the torso rig and its export instructions. See [the atlas guide](directional/README.md). The game selects full silhouettes by signed edge and uses the existing trick clips. The hand and lettering are never mirrored. The resort props use deterministic spacing and avoid nearby hazards. The lodge and gondola have no routing behavior.
+
+## V0.16.2
+GPT Image supplied three mammoth poses, three forest variants and the lift tower, using the original mammoth and cabin as references. The cabin grip is 16 px below its top at display size. Tower rollers are 137 px above each collision point. Keep the cable slope aligned with the short section in cabin.png. Background trees are clipped by the trail surface. Existing individually placed obstacle trees retain collisions.

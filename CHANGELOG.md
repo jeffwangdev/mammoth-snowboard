@@ -1,4 +1,7 @@
 # Changelog
+## V0.16.2 — Gondola crossings and forest
+Gondolas travel on full-width cables supported by paired towers. Avoid the striped bases, including during jumps. Mammoths trot, hop and trumpet along the sidelines. Dense off-trail forest uses three additional tree variants. The background trees are decorative.
+
 ## V0.16.1 — Illustrated turns and resort scenery
 Seven illustrated riding directions turn Adam’s face with his board. Added an airborne tuck, three skier poses, a woolly mammoth, trail sign, moving gondola, lodge, snowcat and illustrated fir. The new landmarks are decorative. The trail layout and finish rules remain unchanged.
 

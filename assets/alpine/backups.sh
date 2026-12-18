@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")"
 {
   echo 'const backupPNG = {'
-  for pose in center skier fir baby; do
+  for pose in center skier fir baby tower; do
     file="$pose.png"
     if [ "$pose" = baby ]; then file=../sprites/babyzilla/run_00.png; fi
     printf "  %s: 'data:image/png;base64," "$pose"

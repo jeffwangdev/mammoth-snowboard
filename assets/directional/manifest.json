@@ -5,7 +5,7 @@
   "groups": {
     "adam": ["left3","left2","left1","center","right1","right2","right3","air"],
     "skier": ["skierL","skier","skierR"],
-    "resort": ["mammoth","sign","cabin","lodge","groomer","fir"]
+    "resort": ["mammoth","sign","cabin","lodge","groomer","fir","pine","spruce","twins","tower","trot","leap","trumpet"]
   },
   "anchors": {"adam":[128,174],"skier":[128,174],"resort":[128,230]},
   "edgeThresholds": [0.19,0.57,0.84]

@@ -12,7 +12,7 @@ if (typeof backupPNG !== "undefined") {
     image.onload = () => { if (!alpine.has(key)) alpine.set(key,image); };
   }
 }
-const scenery = ['fir','mammoth','sign','groomer','cabin','lodge'];
+const scenery = ['fir','mammoth','sign','groomer','cabin','lodge','tower','pine','spruce','twins','trot','leap','trumpet'];
 function preloadSprite(name) {
   const image = new Image();
   image.src = new URL(name+'.png',spriteRoot);
