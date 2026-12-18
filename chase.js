@@ -2,10 +2,12 @@
 const recoveryTime = 1.65,
   stopTime = 0.43;
 let crashStyle, respite, rescueGap, protectedFall, topSpeed, snack, skierMeals, mammothMeals;
+let sprintStart;
 let herd = [],
   nextMammoth;
 
 function resetChase() {
+  sprintStart = -Infinity;
   crashStyle = 'straight';
   respite = 0;
   protectedFall = false;
@@ -14,6 +16,12 @@ function resetChase() {
   skierMeals = mammothMeals = 0;
   herd = [];
   nextMammoth = 790;
+}
+
+// Use the play clock so pausing also freezes the entrance. The closing
+// speed eases to zero relative to the live pursuit position.
+function sprintRemaining() {
+  return Math.max(0, 1 - (rideTime - sprintStart) / 0.8) ** 2;
 }
 
 function updateChase(dt) {
@@ -85,7 +93,7 @@ function updateMeals(dt) {
     }
   }
   while (herd.length && herd[0].z < world - P - 50) herd.shift();
-  if (!chase || !biteArt.girl || (snack && snack.age < snapAt + 0.16)) return;
+  if (!chase || sprintRemaining() > 0 || !biteArt.girl || (snack && snack.age < snapAt + 0.16)) return;
   for (const group of [herd, objects]) {
     for (const o of group) {
       if (o.eaten || (o.type !== 'mammoth' && o.type !== 'skier') || world - o.z < 16) continue;

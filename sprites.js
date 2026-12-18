@@ -324,7 +324,7 @@ function riderPose() {
 
 function pursuerPose() {
   const px = sx(babyX),
-    py = Math.max(119, P - gap * 0.32);
+    py = babyFeetY();
   const lunging = gap < 110;
   const index = lunging ? Math.floor((110 - gap) / 20) : Math.floor(rideTime * 10) % 5;
   if (!artwork.has(lunging ? 'lunge' : 'run')) return false;

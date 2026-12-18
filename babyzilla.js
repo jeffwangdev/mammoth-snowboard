@@ -19,7 +19,13 @@ const biteReady = Promise.all(['girl', 'chase', 'spray'].map(async (name) => {
 }));
 
 function babyY() {
-  return P - clamp(60 + gap * 0.32, 114, P - 185);
+  // Start the bow tie 150 px above the canvas, clear of both boots.
+  const target = P - clamp(60 + gap * 0.32, 114, P - 185);
+  return target - (target + 150) * sprintRemaining();
+}
+
+function babyFeetY() {
+  return babyY() + 91;
 }
 
 function targetPoint(o) {
@@ -94,7 +100,8 @@ function drawBabyzilla() {
   const phase = snack ? biteStage(age) : 0;
   const elapsed = age - snapAt;
   const power = reducedFX.matches ? 0 : 1;
-  const stride = rider ? 0 : power * Math.sin(rideTime * 13);
+  // Faster opening steps blend into the normal running cycle without a cut.
+  const stride = rider ? 0 : power * Math.sin(rideTime * 13 - 5 * sprintRemaining());
   const recoil = elapsed >= 0 ? power * Math.sin(elapsed * 37) * Math.exp(-7 * elapsed) : 0;
   const zoom = rider ? 1 + power * 0.44 * ease((age - gripAt) / 0.34) : 1;
   // During the final tackle close any remaining sideways gap before contact.

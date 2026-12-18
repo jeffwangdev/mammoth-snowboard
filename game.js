@@ -305,6 +305,7 @@ function update(dt) {
   d += speed * dt * 0.14;
   if (!chase && d >= r.len * 0.45) {
     chase = true;
+    sprintStart = rideTime;
     gap = 380;
     babyX = x;
     msg('DADDY! THE BABY IS COMING!');
@@ -720,7 +721,7 @@ function adam() {
   }
 }
 function baby() {
-  const y = Math.max(119, P - gap * 0.32);
+  const y = babyFeetY();
   if (!paintPose('run', 0, sx(babyX), y, 1.04) && alpine.has('baby')) {
     g.drawImage(alpine.get('baby'), sx(babyX) - 96, y - 162, 192, 192);
   }
@@ -785,7 +786,7 @@ function draw() {
   drawStation();
   drawHerd();
   const pursuing = chase && state !== 'catch';
-  const feetY = pursuing ? (biteArt.girl ? babyY() + 91 : Math.max(119, P - gap * 0.32)) : Infinity;
+  const feetY = pursuing ? babyFeetY() : Infinity;
   const sorted = objects.slice().sort((a, b) => a.z - b.z);
   drawCrossings(feetY, false);
   // A struck obstacle stays behind the tumbling rider. Clear it visually

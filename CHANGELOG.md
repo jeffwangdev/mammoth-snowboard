@@ -1,5 +1,9 @@
 # Changelog
 
+## V0.26 — Babyzilla runs into view
+
+At 45% of the run Babyzilla sprints in from above the screen. Her steps slow as she reaches her normal chase position after 0.8 seconds. She can grab passing skiers and mammoths once she arrives.
+
 ## V0.25 — Solid signs and downhill crashes
 
 Mammoth signs and parked groomers can now cause crashes. Trees, rocks, skiers and towers have wider contact areas. The board reaches farther sideways in a carve and farther ahead when riding straight.

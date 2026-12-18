@@ -188,6 +188,44 @@
       }
     }
   }
+  // Cross the real trigger, including the legacy runner used during loading.
+  const face = biteArt.girl;
+  for (const legacy of [false, true]) {
+    isolate(realRuns[0]);
+    if (legacy) delete biteArt.girl;
+    d = r.len * 0.45 - 0.1;
+    world = d / 0.14;
+    x = center(world);
+    check(!chase && !sprintRemaining(), 'stale entrance on retry');
+    update(0.02);
+    check(chase && babyFeetY() < 0, 'chase appeared on screen');
+    const visible = () => {
+      g.clearRect(0, 0, W, H);
+      drawPursuer();
+      return g.getImageData(0, 0, W, H).data.some(value => value > 0);
+    };
+    check(!visible(), 'visible first frame');
+    let previous = babyY();
+    for (let step = 1; step <= 41; step++) {
+      follow();
+      const y = babyY();
+      check(y - previous < 34 && y - previous > -2, 'jump during entrance');
+      previous = y;
+      if (step === 10) {
+        check(visible() && y > 0 && y < P - 230, 'missing partial entrance');
+        $('pause').click();
+        draw();
+        check(state === 'pause' && babyY() === y, 'paused sprint advanced');
+        $('pause').click();
+        add(world + babyY() - P + 14, babyX, 'skier');
+        updateMeals(0);
+        check(!snack, 'grab during arrival');
+      }
+    }
+    const target = P - clamp(60 + gap * 0.32, 114, P - 185);
+    check(babyY() === target && visible() && !sprintRemaining(), 'failed to join chase');
+    biteArt.girl = face;
+  }
   // Use a diagonal crossing with the cabin off center. The wire should cover
   // the snowsuit on approach and disappear behind the face after the crossing.
   isolate(realRuns[0]);
