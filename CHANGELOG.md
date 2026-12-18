@@ -1,4 +1,7 @@
 # Changelog
+## V0.15 — Directional rider
+Adam wears a shaded green puffer, stitched boots and an SD cap with gold detailing. Adam now rides straight downhill on release and leans continuously with the simulated edge. Plain jumps tuck and land on the same board axis. Includes a five-direction review atlas and touch preview. Existing trick, wipeout and chase clips remain in use.
+
 ## V0.14
 Preload and cache Adam and Babyzilla sprites with aligned crops and procedural fallbacks. Tie riding, carving, air tricks, wipeouts and recovery to gameplay. Babyzilla runs and lunges as the gap closes, then catches Adam before results appear. The simulation stops at the V0.13 catch threshold.
 

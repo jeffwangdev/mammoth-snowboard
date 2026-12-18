@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adam • Direction review</title>
+<style>
+body{background:#10293b;color:#e2f6ff;font:16px system-ui;text-align:center;margin:auto;padding:1rem;max-width:430px}
+canvas{display:block;width:100%;border-radius:24px;background:#dbeefa;touch-action:none}
+output{display:block;font-weight:bold;color:#ffc443;margin:1em}
+</style>
+<h2>Adam · V0.15</h2>
+<canvas width="720" height="800" aria-label="Drag left or right to preview a carve"></canvas>
+<output></output>
+Drag left or right and hold. Release to ride straight.
+<script src="../../directional.js"></script>
+<script>
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+let target=0, edge=0, last=0, origin=0;
+canvas.onpointerdown=e=>{
+  canvas.setPointerCapture(e.pointerId);
+  origin=e.clientX;
+};
+canvas.onpointermove=e=>{
+  if(canvas.hasPointerCapture(e.pointerId))
+    target=Math.max(-1,Math.min(1,(e.clientX-origin)/100));
+};
+canvas.onlostpointercapture=()=>target=0;
+function frame(now){
+  edge+=(target-edge)*(1-Math.exp(-(now-last)*.001*(target?8:11)));
+  last=now;
+  ctx.clearRect(0,0,720,800);
+  ctx.save();
+  ctx.translate(360,550);
+  ctx.scale(5,5);
+  ctx.fillStyle='#accde2';
+  ctx.fillRect(-.5,-110,1,160);
+  drawRider(ctx,0,0,edge,now/1000);
+  ctx.restore();
+  document.querySelector('output').value=Math.abs(edge)<.012?'Downhill':
+    Math.round(100*Math.abs(edge))+'% '+(edge<0?'left':'right');
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</html>

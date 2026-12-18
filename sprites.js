@@ -3,9 +3,6 @@
 // Source windows exclude neighboring artwork. Coordinates are in the pack's
 // 192px space. Register each pose at the board or feet, not the padded bounds.
 const clips = {
-  ride:        [8, 90, 168],
-  carve_left:  [8, 91, 165],
-  carve_right: [8, 88, 161, 0, 162],
   jump:        [8, 96, 165],
   spin:        [8, 89, 161, 0, 165],
   backflip:    [8, 95, 166],
@@ -32,10 +29,9 @@ const artworkReady = Promise.all(Object.entries(clips).map(async ([name, spec]) 
       const ctx = frame.getContext('2d');
       const x0 = name==='catch' && i===0 ? 40 : left;
       const x1 = name==='catch' ? [150,150,192,192][i] : right;
-      const y1 = name==='carve_right' && i>=4 ? 160 : bottom;
       const anchor = name==='recovery' ? [150,150,152,157,157,158,159][i] :
                      name==='catch' ? [164,165,161,155][i] : feet;
-      ctx.drawImage(image,x0,0,x1-x0,y1,96-cx+x0,170-anchor,x1-x0,y1);
+      ctx.drawImage(image,x0,0,x1-x0,bottom,96-cx+x0,170-anchor,x1-x0,bottom);
       if (name==='run') {
         // Adjacent snow plumes only overlap the bottom corners.
         ctx.clearRect(113,145,79,47);
@@ -78,6 +74,10 @@ function riderPose() {
       return paintPose('spin',[0,1,2,2,4,5,6,7][goal>spin?i:7-i],px,py,1.1,flip);
     }
     const phase=clamp((launchSpeed-az)/(2*launchSpeed),0,1);
+    if (typeof drawRider === "function") {
+      drawRider(g,px,py,edge,rideTime,Math.sin(Math.PI*phase));
+      return true;
+    }
     // Use intact takeoff and landing poses in place of flat-cut heads.
     return paintPose('jump',phase<.12?0:phase<.85?1:7,px,py,1.15,-.38*Math.sin(Math.PI*phase));
   }
@@ -89,9 +89,9 @@ function riderPose() {
     }
     return paintPose('recovery',Math.min(6,Math.floor((elapsed-.65)*7/.65)),px,py,1.05);
   }
-  const carve=Math.abs(edge)>.12;
-  const name=carve?(edge<0?'carve_left':'carve_right'):'ride';
-  return paintPose(name,Math.floor(rideTime*10)%8,px,py,carve?1.08:.92);
+  if (typeof drawRider !== "function") return false;
+  drawRider(g,px,py,edge,rideTime);
+  return true;
 }
 
 function pursuerPose() {

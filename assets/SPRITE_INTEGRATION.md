@@ -4,3 +4,6 @@ Upload and extract mammoth-sprite-pack.zip into assets/sprites/ (adam/, babyzill
 
 ## V0.14 integration
 The extracted PNGs and manifest preserve the supplied drafts. For the corrected in-game images, see the source windows, anchors and frame selection in `sprites.js`. The last two running poses have cut-off plumes. Jump, spin and crash skip damaged poses. Both flips rotate upright tuck poses around the rider's center because the middle backflip images have overlapping bodies. Catch frames 2 and 3 include Adam. A missing required PNG falls back per sequence.
+
+## V0.15 directional review
+See [the asset requirements](directional/README.md) and [touch preview](directional/preview.html). The procedural rig replaces ride and carve playback. The physics variable edge already smooths reversals and release. Use it directly and settle the final 1.2% to neutral. Time drives knee motion only. The original jump frames remain as a fallback when the rig is unavailable.

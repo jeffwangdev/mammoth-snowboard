@@ -1,0 +1,11 @@
+{
+  "image": "atlas.png",
+  "status": "procedural review draft",
+  "cell": [192,192],
+  "boardCenter": [96,132],
+  "pixelsPerGameUnit": 1.44,
+  "columns": ["hard_left","light_left","neutral","light_right","hard_right"],
+  "edge": [-1,-0.5,0,0.5,1],
+  "rows": 6,
+  "fps": 10
+}
