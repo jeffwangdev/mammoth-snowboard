@@ -13,6 +13,19 @@
     input = clamp((center(world + speed * 0.45) - x) / 92, -1, 1);
     update(0.02);
   }
+  // Verify the renderer selects the correct full-body art on both edges.
+  const poses = [];
+  const probe = {
+    save() {},
+    translate() {},
+    rotate() {},
+    restore() {},
+    drawImage(image) {
+      poses.push(image);
+    },
+  };
+  for (const tilt of [-1, -0.7, -0.3, 0, 0.3, 0.7, 1]) drawRider(probe, 0, 0, tilt, 0);
+  check(poses.length === 7 && poses.every((p, i) => p === alpine.get(angles[i])), 'directional sprites');
   for (const type of ['tree', 'rock', 'skier', 'tower']) {
     isolate(TRAILS[0]);
     const hazard = { x: x + 21, z: world, type };
@@ -123,10 +136,13 @@
   gap = 400;
   update(0.02);
   check(!snack && !objects[0].eaten, 'skier disappeared ahead of rider');
+  const bites = new Set();
   for (let i = 0; i < 165; i++) {
     follow();
+    if (snack) bites.add((snack.mammoth ? 'm' : 's') + biteStage(snack.age));
     draw();
   }
+  check(bites.size === 6 && !snack, 'bite phases and recovery');
   check(crashes === 1, 'skier collision');
   check(skierMeals === 1 && mammothMeals === 1, 'one of each meal');
   finish(false);

@@ -8,7 +8,7 @@ python3 tests/smoke.py
 git diff --check
 ```
 
-The browser suite serves an ephemeral localhost site. It exercises art loading, ten pins, the lift animation, skip, reduced motion, pause, retry and score storage. It checks portrait layouts from 320 × 568 through 430 × 932 and landscape at 667 × 375 and 844 × 390. tests/gameplay.js runs inside that browser. It isolates steering from random hazards to test mapped completion, all four station choices, collision bounds, jump clearance, chase recovery and meals.
+The browser suite serves an ephemeral localhost site. It exercises art loading, ten pins, the lift animation, skip, reduced motion, pause, retry and score storage. It checks portrait layouts from 320 × 568 through 430 × 932 and landscape at 667 × 375 and 844 × 390. Wide portrait checks at 591 × 1096, 768 × 1024 and 980 × 1840 cover the map width, recap size and action buttons. tests/gameplay.js runs inside that browser. It isolates steering from random hazards to test mapped completion, all four station choices, collision bounds, jump clearance, all seven directional sprites, chase recovery and both bite sequences.
 
 ## Phone checks
 

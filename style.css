@@ -5,7 +5,7 @@ body {
   margin: 0;
   background: #dcebf2;
   color: #173d50;
-  font: 16px system-ui;
+  font: 1rem system-ui;
 }
 main {
   width: 100%;
@@ -14,19 +14,19 @@ main {
 header {
   background: #173d50;
   color: white;
-  padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+  padding: calc(0.625rem + env(safe-area-inset-top)) 0.75rem 0.625rem;
   border-bottom: 3px solid #202832;
 }
 header b {
   display: block;
-  font-size: clamp(16px, 5.05vw, 23px);
+  font-size: clamp(1rem, 5.05vw, 1.4375rem);
 }
 header small {
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: 1px;
 }
 section {
-  padding: 12px;
+  padding: 0.75rem;
 }
 section[hidden] {
   display: none !important;
@@ -38,20 +38,20 @@ button {
   background: white;
   border: 2px solid #202832;
   box-shadow: 0 2px 0 #202832;
-  border-radius: 10px;
-  padding: 12px;
+  border-radius: 0.625rem;
+  padding: 0.75rem;
   cursor: pointer;
 }
 #routes {
   display: grid;
-  gap: 8px;
+  gap: 0.5rem;
 }
 #routes button {
   text-align: left;
 }
 #routes small {
   display: block;
-  margin-top: 4px;
+  margin-top: 0.25rem;
 }
 #play {
   padding: 0;
@@ -156,46 +156,45 @@ body.playing nav button {
 }
 #menu,
 #results {
-  max-width: 620px;
   margin: auto;
-  padding: 10px max(6px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom))
-    max(6px, env(safe-area-inset-left));
+  padding: 0.625rem max(0.375rem, env(safe-area-inset-right)) max(1.125rem, env(safe-area-inset-bottom))
+    max(0.375rem, env(safe-area-inset-left));
 }
 #menu p,
 #menu h1,
 #instructions,
 #extras {
-  padding-inline: 8px;
+  padding-inline: 0.5rem;
 }
 #menu p {
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.45;
 }
 #menu small {
   display: block;
-  margin-top: 4px;
+  margin-top: 0.25rem;
 }
 #menu a {
   color: #175771;
 }
 #routes h2,
 #courseName {
-  font-size: clamp(14px, 3.9vw, 17px);
+  font-size: clamp(0.875rem, 3.9vw, 1.0625rem);
   letter-spacing: 0.6px;
   text-transform: uppercase;
 }
 #routes h2 {
-  margin: 10px 0 0;
+  margin: 0.625rem 0 0;
 }
 #routes button:nth-child(-n + 5) {
-  border-left: 7px solid #277e82;
+  border-left: 0.4375rem solid #277e82;
 }
 .ticket {
   background: #f8fcff;
   border: 2px solid #142e42;
-  border-radius: 22px;
+  border-radius: 1.375rem;
   overflow: hidden;
-  box-shadow: 0 6px #a4c0cf;
+  box-shadow: 0 0.375rem #a4c0cf;
   animation: arrive 0.35s ease-out;
 }
 .hero {
@@ -204,15 +203,15 @@ body.playing nav button {
   overflow: hidden;
   background: linear-gradient(135deg, #12354d, #196566);
   color: white;
-  padding: clamp(10px, 1.7dvh, 20px) 8px;
+  padding: clamp(0.625rem, 1.7dvh, 1.25rem) 0.5rem;
 }
 .hero:before {
   content: '';
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle, #ffffff46 1px, transparent 2px) 0 0/34px 34px,
-    radial-gradient(circle, #ffffff59 1px, transparent 2px) 12px 8px/51px 51px;
+    radial-gradient(circle, #ffffff46 1px, transparent 2px) 0 0/2.125rem 2.125rem,
+    radial-gradient(circle, #ffffff59 1px, transparent 2px) 0.75rem 0.5rem/3.1875rem 3.1875rem;
   animation: flurry 6s linear infinite;
   z-index: -1;
 }
@@ -220,28 +219,28 @@ body.playing nav button {
   background: linear-gradient(145deg, #232744, #803f57);
 }
 #recapArt {
-  width: clamp(94px, 15dvh, 160px);
-  height: clamp(94px, 15dvh, 160px);
+  width: clamp(5.875rem, 15dvh, 10rem);
+  height: clamp(5.875rem, 15dvh, 10rem);
   object-fit: contain;
   animation: pop 0.65s cubic-bezier(0.2, 1.6, 0.5, 1) both;
 }
 .hero h1 {
-  font-size: clamp(26px, 7vw, 38px);
-  margin: 5px 0;
+  font-size: clamp(1.625rem, 7vw, 2.375rem);
+  margin: 0.3125rem 0;
 }
 .total {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 900;
   color: #ffcb4b;
   font-variant-numeric: tabular-nums;
 }
 .total strong {
-  font-size: clamp(52px, 15vw, 78px);
+  font-size: clamp(3.25rem, 15vw, 4.875rem);
   letter-spacing: -2px;
   line-height: 1.05;
 }
 #record {
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 #resultStats {
   display: grid;
@@ -252,31 +251,31 @@ body.playing nav button {
   border-top: 3px dashed #89a7b7;
 }
 #resultStats div {
-  padding: clamp(7px, calc(4dvh - 22px), 16px) 2px;
+  padding: clamp(0.4375rem, calc(4dvh - 1.375rem), 1rem) 2px;
   background: #f8fcff;
   animation: arrive 0.35s backwards;
 }
 #resultStats dt {
-  font-size: clamp(15px, 4.1vw, 19px);
+  font-size: clamp(0.9375rem, 4.1vw, 1.1875rem);
   font-weight: 600;
   color: #48677b;
 }
 #resultStats dd {
   margin: 1px 0 0;
   font-weight: 850;
-  font-size: clamp(24px, 6.8vw, 34px);
+  font-size: clamp(1.5rem, 6.8vw, 2.125rem);
   line-height: 1.15;
 }
 .actions {
   display: flex;
-  gap: 10px;
-  padding: 16px 12px 20px;
+  gap: 0.625rem;
+  padding: 1rem 0.75rem 1.25rem;
 }
 .actions button {
   flex: 1;
-  padding: 12px 4px;
-  min-height: 54px;
-  font-size: clamp(17px, 4.8vw, 22px);
+  padding: 0.75rem 0.25rem;
+  min-height: 3.375rem;
+  font-size: clamp(1.0625rem, 4.8vw, 1.375rem);
 }
 #retry {
   background: #ffbf47;
@@ -306,21 +305,21 @@ body.playing nav button {
   }
 }
 #menu h1 {
-  font-size: clamp(26px, 7.7vw, 36px);
+  font-size: clamp(1.625rem, 7.7vw, 2.25rem);
   letter-spacing: -0.7px;
   margin: 0 0 2px;
 }
 #instructions {
-  font-size: clamp(16px, 4.5vw, 19px);
-  margin-bottom: 10px;
+  font-size: clamp(1rem, 4.5vw, 1.1875rem);
+  margin-bottom: 0.625rem;
 }
 .resort {
   background: #103548;
   color: white;
   border: 2px solid #103548;
-  border-radius: 18px;
+  border-radius: 1.125rem;
   overflow: hidden;
-  box-shadow: 0 5px #aec7d3;
+  box-shadow: 0 0.3125rem #aec7d3;
 }
 #mountainMap {
   position: relative;
@@ -360,14 +359,14 @@ body.playing nav button {
   position: absolute;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  width: clamp(40px, 12.3vw, 56px);
+  width: clamp(2.5rem, 12.3vw, 3.5rem);
   aspect-ratio: 1;
   padding: 0;
-  box-shadow: 0 2px 4px #14334388;
+  box-shadow: 0 2px 0.25rem #14334388;
   border: 2px solid white;
   color: white;
   background: #103548;
-  font-size: clamp(18px, 5vw, 23px);
+  font-size: clamp(1.125rem, 5vw, 1.4375rem);
   font-weight: 850;
 }
 .pin:after {
@@ -381,7 +380,7 @@ body.playing nav button {
   background: #ffca43;
   box-shadow:
     0 0 0 3px #103548,
-    0 3px 6px #14334388;
+    0 3px 0.375rem #14334388;
   z-index: 1;
 }
 .place,
@@ -390,22 +389,22 @@ body.playing nav button {
   position: absolute;
   pointer-events: none;
   transform: translate(-50%, -50%);
-  font-size: clamp(12px, 3.55vw, 16px);
+  font-size: clamp(0.75rem, 3.55vw, 1rem);
   font-weight: 800;
 }
 .place {
   background: #f6ffffeb;
   color: #103548;
-  border-radius: 4px;
-  padding: 1px 4px;
+  border-radius: 0.25rem;
+  padding: 1px 0.25rem;
 }
 .summit,
 .compass {
   letter-spacing: 1px;
   color: white;
   text-shadow:
-    0 1px 4px #103548,
-    0 1px 5px #103548;
+    0 1px 0.25rem #103548,
+    0 1px 0.3125rem #103548;
 }
 .summit {
   left: 51%;
@@ -416,32 +415,32 @@ body.playing nav button {
   top: 8%;
 }
 #selection {
-  padding: 8px 12px 15px;
+  padding: 0.5rem 0.75rem 0.9375rem;
 }
 .liftRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 0.625rem;
 }
 #liftList {
-  font: 800 clamp(17px, 5vw, 22px) system-ui;
+  font: 800 clamp(1.0625rem, 5vw, 1.375rem) system-ui;
   min-width: 0;
   background: #103548;
   color: white;
   border: 0;
   max-width: 90%;
-  min-height: 48px;
-  padding-right: 8px;
+  min-height: 3rem;
+  padding-right: 0.5rem;
 }
 #choices {
   display: flex;
-  gap: 6px;
+  gap: 0.375rem;
 }
 #choices button {
-  font-size: 16px;
-  min-height: 46px;
-  padding: 8px 6px;
+  font-size: 1rem;
+  min-height: 2.875rem;
+  padding: 0.5rem 0.375rem;
   background: #204e60;
   color: white;
   border: 0;
@@ -454,36 +453,36 @@ body.playing nav button {
 }
 #trailNames {
   display: block;
-  font-size: clamp(17px, 4.7vw, 21px);
-  margin: 7px 0 4px;
+  font-size: clamp(1.0625rem, 4.7vw, 1.3125rem);
+  margin: 0.4375rem 0 0.25rem;
 }
 #metrics,
 #tip {
-  font-size: clamp(15px, 4.1vw, 18px);
+  font-size: clamp(0.9375rem, 4.1vw, 1.125rem);
   line-height: 1.38;
   color: #c9e4ef;
 }
 #tip {
-  margin-top: 6px;
+  margin-top: 0.375rem;
   color: #ffdc82;
 }
 #ride {
   width: 100%;
-  margin-top: 12px;
+  margin-top: 0.75rem;
   background: #ffca43;
-  font-size: clamp(19px, 5.3vw, 24px);
-  min-height: 54px;
+  font-size: clamp(1.1875rem, 5.3vw, 1.5rem);
+  min-height: 3.375rem;
   box-shadow: 0 3px #c98a28;
   border: none;
 }
 #extras {
-  margin: 18px 0 0;
+  margin: 1.125rem 0 0;
 }
 summary {
   font-weight: 700;
-  font-size: 17px;
+  font-size: 1.0625rem;
   cursor: pointer;
-  padding: 8px 0;
+  padding: 0.5rem 0;
 }
 #passenger {
   display: none;
@@ -564,15 +563,15 @@ summary {
   }
 }
 #rating {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
   white-space: nowrap;
 }
 #routes small {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 #routes button {
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 @media (max-height: 780px) {
   #mountainMap {
@@ -782,5 +781,126 @@ summary {
   #routeHint:not(:empty) {
     width: max-content;
     max-width: 92%;
+  }
+}
+
+@media (orientation: landscape) and (min-height: 531px) {
+  #menu,
+  #results {
+    max-width: 620px;
+  }
+}
+
+/* Some Android browsers expose a desktop-sized CSS viewport in portrait.
+   Scale the controls and type along with the map, bounded by available height. */
+@media (orientation: portrait) and (min-width: 480px) and (min-height: 781px) {
+  html {
+    font-size: clamp(16px, min(4vw, 2dvh), 46px);
+  }
+  #menu,
+  #results,
+  #play {
+    max-width: none;
+  }
+  #mountainMap {
+    aspect-ratio: auto;
+    height: min(90vw, 43dvh);
+  }
+  #menu h1 {
+    font-size: 1.8rem;
+  }
+  #instructions {
+    font-size: 1.1rem;
+  }
+  #liftList {
+    font-size: 1.2rem;
+  }
+  #choices button {
+    font-size: 0.95rem;
+  }
+  #trailNames {
+    font-size: 1.1rem;
+  }
+  #metrics,
+  #tip {
+    font-size: 0.95rem;
+  }
+  #ride {
+    font-size: 1.25rem;
+  }
+  .pin {
+    width: min(12vw, 6dvh);
+    font-size: 1.2rem;
+  }
+  .place,
+  .summit,
+  .compass {
+    font-size: 0.85rem;
+  }
+  .ticket {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    min-height: calc(100dvh - 7rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+  #resultStats div {
+    display: grid;
+    align-content: center;
+    padding-block: 0.5rem;
+  }
+  #resultStats dt,
+  #record,
+  #courseName {
+    font-size: 1rem;
+  }
+  #resultStats dd {
+    font-size: 1.75rem;
+  }
+  .hero h1 {
+    font-size: 1.85rem;
+  }
+  .total strong {
+    font-size: 3.75rem;
+  }
+  .actions button {
+    font-size: 1.2rem;
+  }
+  #hud,
+  #pad,
+  nav button {
+    font-size: 0.85rem;
+  }
+  nav button {
+    padding-block: 0.7rem;
+  }
+  #pad {
+    padding-block: 1rem;
+  }
+  #notice,
+  #routeHint:not(:empty) {
+    font-size: 1rem;
+  }
+  #transport .liftRow {
+    padding: 0.75rem;
+  }
+  #sky {
+    height: 12.625rem;
+  }
+  #carrier {
+    width: 8rem;
+    transform: translate(-50%, -0.8125rem);
+  }
+  #gondola {
+    margin-top: -0.5rem;
+  }
+  #boarding {
+    width: 7.8125rem;
+  }
+  #trees {
+    background-size: 7.25rem 7.25rem;
+    background-position-y: 3.75rem;
+  }
+  #wire {
+    height: 3.75rem;
+    clip-path: polygon(0 88.33%, 100% 8.33%, 100% 15%, 0 95%);
   }
 }

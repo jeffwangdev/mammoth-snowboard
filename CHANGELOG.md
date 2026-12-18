@@ -1,4 +1,7 @@
 # Changelog
+## V0.20 — Full-width portrait screens, backside turns and Babyzilla bites
+Portrait menus and results scale to the available width, including phones that report desktop-sized viewports. Adam shows his back on right carves. Babyzilla winds up, lunges, snaps her jaws and recoils with a red comic blood spray. The catch animation also has a longer impact beat. Steering, pursuit, meal eligibility and scoring stay the same.
+
 ## V0.19 — Mobile screens, wider trails and closer passes
 Enlarged lift targets, route details, results and replay controls. Short screens use a compact recap. The camera centers Adam on trails wider than the screen. Grooming lines show turns across open snow. Smaller rounded crash areas allow closer passes by skiers, trees, rocks and towers. Ramps and rings keep their existing reach. Added focused gameplay and release guides under docs.
 

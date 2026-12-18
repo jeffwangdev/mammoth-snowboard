@@ -214,11 +214,6 @@ function riderPose() {
 function pursuerPose() {
   const px = sx(babyX),
     py = Math.max(119, P - gap * 0.32);
-  if (snack) {
-    const index = Math.min(3, Math.floor(snack.age * 10));
-    const bite = Math.sin((Math.PI * snack.age) / 0.57);
-    if (paintPose('lunge', index, px, py - 9 * bite, 1.04 + 0.12 * bite)) return true;
-  }
   const lunging = gap < 110;
   const index = lunging ? Math.floor((110 - gap) / 20) : Math.floor(rideTime * 10) % 5;
   if (!artwork.has(lunging ? 'lunge' : 'run')) return false;
@@ -234,11 +229,14 @@ function drawCharacters() {
       adam();
     } else {
       // The last two poses already include Adam.
-      paintPose('catch', i, sx(x), P, 1.15);
+      const t=catchTime-.30;
+      drawSpray(sx(x),P-53,t);
+      paintPose('catch', i, sx(x), P, 1.4);
+      drawImpact(sx(x),P-53,t,'GULP!');
     }
     return;
   }
-  if (chase && !pursuerPose()) baby();
-  if (chase) drawMeal();
+  if (chase && snack) drawMeal();
+  else if (chase && !pursuerPose()) baby();
   adam();
 }

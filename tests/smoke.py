@@ -24,6 +24,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     ev = page.evaluate
     assert ev("riderReady") and all(ev("wipeoutReady")) and all(ev("resortReady"))
     ev("artworkReady")
+    assert all(ev("biteReady"))
     assert page.locator("#routes button").count() == 8
     assert page.locator(".pin").count() == 10
     assert ev("['seated','emptySeat','boarding','gondola'].every(id=>$(id).naturalWidth>0)")
@@ -86,6 +87,18 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
         assert ev("sx(x)===W/2 && H===c.height")
         ev("score=19900; caught=true;finish(false)")
         assert ev("document.documentElement.scrollWidth<=innerWidth")
+        assert ev("$('back').getBoundingClientRect().bottom<=innerHeight"), (w, h)
+    # Reproduce a phone reporting a desktop-width portrait layout.
+    for w, h in [(591, 1096), (768, 1024), (980, 1840)]:
+        page.set_viewport_size(dict(width=w, height=h))
+        ev("menu(); chooseLift('P')")
+        assert ev("document.documentElement.scrollWidth<=innerWidth")
+        assert ev("$('mountainMap').clientWidth>innerWidth*.93")
+        assert ev("$('ride').getBoundingClientRect().bottom<=innerHeight"), (w, h)
+        assert ev("$('ride').clientHeight>innerHeight*.05")
+        ev("start(selected); d=r.len; score=4232; finish(true)")
+        assert ev("document.querySelector('.ticket').clientWidth>innerWidth*.93")
+        assert ev("document.querySelector('.ticket').clientHeight>innerHeight*.8")
         assert ev("$('back').getBoundingClientRect().bottom<=innerHeight"), (w, h)
     assert not errors, errors
     browser.close()

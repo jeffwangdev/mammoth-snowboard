@@ -1,6 +1,6 @@
 # Gameplay quick reference
 
-V0.19 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
+V0.20 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
 
 | Area | Source | Behavior |
 | --- | --- | --- |
@@ -8,8 +8,13 @@ V0.19 runs as classic scripts in the order listed at the end of index.html. Edit
 | Trails | trails.js, terrain/play.js | The 14 mapped courses use profiles and headings. The seven classic courses use arcade curves. Use [the terrain guide](../terrain/README.md) for data and access links. |
 | Run | game.js | Menu → lift → play → catch or finish → results. Pause and retry retain the selected route. Touch movement accumulates over 44 CSS pixels per direction. Release straightens. A ground tap jumps. In air, swipe sideways to spin or vertically to flip. Physics steps are capped at 20 ms. |
 | Chase | chase.js | Starts at 45% of finite distance or 900 m in endless. Isolated crashes get recovery protection. Repeated falls are dangerous. Babyzilla can eat passed skiers and mammoths. |
-| Artwork | directional.js, sprites.js | Signed edge selects the ride pose. Physics drives air tricks and recovery. Approved PNGs live under assets. See [sprite notes](../assets/SPRITE_INTEGRATION.md). |
+| Artwork | directional.js, sprites.js | Signed edge selects the ride pose. Right carves show the back of the jacket. Physics drives air tricks and recovery. Approved PNGs live under assets. See [sprite notes](../assets/SPRITE_INTEGRATION.md). |
 | Finish | game.js, results.js | Scores persist locally under `mammoth-v08-records`. The base finish uses a separate ` / Base` suffix. The recap shows eight stats. |
+
+## Phone layout and bite timing
+
+- style.css scales the portrait menu and recap by viewport width and height. A phone in desktop mode may report a 980 CSS pixel layout. The map and recap must use that width. Test against the wide portrait sizes in tests/smoke.py.
+- chase.js uses a 0.34 s jaw snap and a 0.94 s animation. Another eligible meal can interrupt recovery after the original 0.57 s cooldown. The catch lasts 0.9 s after pursuit ends. Reduced motion suppresses recoil and flying droplets.
 
 ## Camera and trail
 

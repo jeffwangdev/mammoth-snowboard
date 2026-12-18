@@ -25,3 +25,9 @@ GPT Image generated six wipeout poses using the approved alpine left2.png refere
 
 ## V0.18
 GPT Image generated the empty and occupied chairlift using assets/alpine/center.png as the visual reference. The two transparent 280 × 362 px frames in assets/alpine/chair.png and seated.png share a cable grip at about (140, 28). The boarding sequence uses the existing downhill pose and the Panorama ride uses cabin.png. The menu loads these before play and skips the sequence for reduced motion or unavailable art.
+
+## V0.20
+
+GPT Image produced three rear views from the original right-turn illustrations. The 256 × 256 transparent right1–3 PNGs in assets/alpine retain the binding anchor at (128, 174). The first shows a sliver of profile, the last shows the back of Adam's jacket and cap. Keep the versioned right-turn URLs in directional.js fresh when replacing frames in place.
+
+Babyzilla's bite_0, bite_1 and bite_2 are 256 × 256 transparent PNGs generated from young.png, run_01.png and lunge_02.png. The jaws are registered separately for each image in chase.js. The 540 × 360 spray.png burst sits behind the actor. The original lunge sequence remains available during loading or on image failure.

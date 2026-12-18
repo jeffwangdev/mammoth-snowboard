@@ -170,8 +170,8 @@ function rideLift(t, pin = t.pin) {
     $('boarding').style.left = 45 - 14 * board + '%';
     const position = 31 - 53 * (1 - board) ** 2 + 42 * up;
     $('carrier').style.left = position + '%';
-    $('carrier').style.top = 55 - 0.48 * position + 'px';
-    $('boarding').style.bottom = 16 + 12 * board - 12 * Math.sin(Math.PI * board) + 'px';
+    $('carrier').style.top = (55 - 0.48 * position) / 16 + 'rem';
+    $('boarding').style.bottom = (16 + 12 * board - 12 * Math.sin(Math.PI * board)) / 16 + 'rem';
     $('trees').style.backgroundPositionX = -up * 640 + 'px';
     frame = requestAnimationFrame(animate);
   }

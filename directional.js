@@ -15,7 +15,8 @@ if (typeof backupPNG !== "undefined") {
 const scenery = ['fir','mammoth','sign','groomer','cabin','lodge','tower','pine','spruce','twins','trot','leap','trumpet'];
 function preloadSprite(name) {
   const image = new Image();
-  image.src = new URL(name+'.png',spriteRoot);
+  // Change the asset URL too so installed copies discard the old forward-facing poses.
+  image.src = new URL(name+'.png'+(name.startsWith('right')?'?v=20':''),spriteRoot);
   return image.decode().then(()=>{
     alpine.set(name,image);
     return true;

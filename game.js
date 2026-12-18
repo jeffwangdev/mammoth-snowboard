@@ -922,7 +922,7 @@ function frame(now) {
   last = now;
   if (state === 'catch') {
     catchTime += dt;
-    if (catchTime >= 0.55) finish(false);
+    if (catchTime >= 0.9) finish(false);
     else draw();
   } else if (state === 'play') {
     while (dt > 0 && state === 'play') {
