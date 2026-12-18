@@ -221,8 +221,18 @@ body.playing nav button {
 #recapArt {
   width: clamp(5.875rem, 15dvh, 10rem);
   height: clamp(5.875rem, 15dvh, 10rem);
-  object-fit: contain;
+  overflow: hidden;
+  aspect-ratio: 1;
+  margin-inline: auto;
   animation: pop 0.65s cubic-bezier(0.2, 1.6, 0.5, 1) both;
+}
+#recapPose {
+  display: block;
+  width: 100%;
+}
+#recapPose.giggle {
+  width: 200%;
+  transform: translate(-50%, -50%);
 }
 .hero h1 {
   font-size: clamp(1.625rem, 7vw, 2.375rem);

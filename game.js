@@ -430,7 +430,7 @@ function box(x, y, w, h, col) {
 function obj(o) {
   const y = o.z - world + P,
     x = sx(o.x);
-  if (o.eaten || x < -90 || x > W + 90 || y < -100 || y > H + 145 || (o.used && o.type === 'ring')) return;
+  if (o === snack?.target || o.eaten || x < -90 || x > W + 90 || y < -100 || y > H + 145 || (o.used && o.type === 'ring')) return;
   const phase = o.z * 0.031;
   const wind = Math.sin(rideTime * 2.4 + phase * 0.08) + 0.4 * Math.sin(rideTime * 5 + phase);
   g.save();
@@ -784,9 +784,14 @@ function draw() {
   drawCrossings();
   let sorted = objects.slice().sort((a, b) => a.z - b.z);
   for (let o of sorted) if (o.z < world) obj(o);
-  drawCharacters();
+  if (state !== 'catch') drawCharacters();
   for (let o of sorted) if (o.z >= world) obj(o);
   for (let p of snow) oval(sx(p.x), p.y, 3, 2, '#fff');
+  if (state === 'catch') {
+    box(0, 0, W, H, '#16355455');
+    drawCharacters();
+    return;
+  }
   drawRouteMap();
   if (isFinite(r.len)) {
     box(15, 12, 570, 5, '#a5c6d7');
@@ -924,7 +929,7 @@ function frame(now) {
   last = now;
   if (state === 'catch') {
     catchTime += dt;
-    if (catchTime >= 0.9) finish(false);
+    if (catchTime >= catchDuration) finish(false);
     else draw();
   } else if (state === 'play') {
     while (dt > 0 && state === 'play') {

@@ -51,8 +51,9 @@ function showRecap(run, previous) {
           ? 'Run report'
           : legName(d));
   $('record').textContent = record ? 'New personal best' : 'Personal best · ' + best().toLocaleString();
-  $('recapArt').src = caught
-    ? 'assets/sprites/babyzilla/young.png'
+  $('recapPose').classList.toggle('giggle', caught && !!biteArt.girl);
+  $('recapPose').src = caught
+    ? biteArt.girl?.src || 'assets/sprites/babyzilla/young.png'
     : complete
       ? 'assets/alpine/trumpet.png'
       : 'assets/alpine/air.png';

@@ -222,6 +222,12 @@ function pursuerPose() {
 }
 
 function drawCharacters() {
+  if (chase && biteArt.girl) {
+    drawBabyzilla();
+    if (state !== 'catch') adam();
+    return;
+  }
+  // Legacy animation while the face atlas loads or if it fails.
   if (state === 'catch') {
     const i = Math.min(3, Math.floor(catchTime * 10));
     if (i < 2) {
@@ -236,7 +242,6 @@ function drawCharacters() {
     }
     return;
   }
-  if (chase && snack) drawMeal();
-  else if (chase && !pursuerPose()) baby();
+  if (chase && !pursuerPose()) baby();
   adam();
 }

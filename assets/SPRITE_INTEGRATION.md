@@ -31,3 +31,9 @@ GPT Image generated the empty and occupied chairlift using assets/alpine/center.
 GPT Image produced three rear views from the original right-turn illustrations. The 256 × 256 transparent right1–3 PNGs in assets/alpine retain the binding anchor at (128, 174). The first shows a sliver of profile, the last shows the back of Adam's jacket and cap. Keep the versioned right-turn URLs in directional.js fresh when replacing frames in place.
 
 Babyzilla's bite_0, bite_1 and bite_2 are 256 × 256 transparent PNGs generated from young.png, run_01.png and lunge_02.png. The jaws are registered separately for each image in chase.js. The 540 × 360 spray.png burst sits behind the actor. The original lunge sequence remains available during loading or on image failure.
+
+## V0.22
+
+GPT Image generated the four infant expressions from young.png, bite_1.png and the alpine center.png reference. The transparent girl.webp sheet contains 627 px square cells in reading order for chase, open mouth, crunch and giggle. The open mouth sits at (320, 492) in its cell. The caught recap uses the last cell.
+
+babyzilla.js draws the jointed snowsuit, bow tie and hands. The victim draws between palms and fingers, follows the grip until release and then flies to the mouth. The original run and catch clips remain available if the face sheet fails to load.

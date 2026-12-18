@@ -127,6 +127,74 @@
       }
     }
   }
+  // Place the skier's center relative to Babyzilla's bow tie.
+  function stageGrab(dx, dy) {
+    isolate(TRAILS[0]);
+    chase = true;
+    gap = 380;
+    world = 600;
+    add(world + babyY() + dy + 14 - P, babyX + dx, 'skier');
+    updateMeals(0);
+    return objects[0];
+  }
+  for (const [dx, dy] of [[148, 0], [-148, 0], [126, -75], [10, -130]]) {
+    const skier = stageGrab(dx, dy);
+    check(!snack && !skier.eaten && !skierMeals, 'out-of-reach skier');
+  }
+  stageGrab(200, 0);
+  herd.push({ x: babyX + 200, z: world - 150, type: 'mammoth', bank: 1 });
+  updateMeals(0);
+  check(!snack && !herd[0].eaten && !mammothMeals, 'out-of-reach mammoth');
+  const escaped = stageGrab(120, 0);
+  check(snack && !escaped.eaten, 'grab should start with a reach');
+  escaped.x += 50;
+  updateMeals(gripAt);
+  check(!snack && !escaped.eaten && !skierMeals, 'missed swipe ate a skier');
+  for (const [dx, dy, side] of [[0, 60, 0], [-103, 42, -1], [103, 42, 1], [92, -50, 1]]) {
+    const skier = stageGrab(dx, dy);
+    check(snack?.side === side, 'wrong hand');
+    updateMeals(gripAt);
+    check(skier.eaten && skierMeals === 1 && snack.grip.image, 'grip did not attach');
+    const held = throwPose(snack, gripAt, snack.grip);
+    const release = throwPose(snack, releaseAt, snack.grip);
+    const toss = throwPose(snack, (releaseAt + snapAt) / 2, snack.grip);
+    const bite = throwPose(snack, snapAt, snack.grip);
+    check(Math.hypot(held.point.x - dx, held.point.y - dy) < 0.001, 'target jumped at pickup');
+    check(Math.sign(release.point.x) === side, 'release side');
+    check(Math.abs(release.point.y - (side === 0 ? 34 : dy < 0 ? -64 : -32)) < 0.001, 'release height');
+    check(toss.point.y < Math.min(release.point.y, -33), 'missing airborne arc');
+    check(Math.hypot(bite.point.x, bite.point.y + 33) < 0.001, 'missed the mouth');
+    for (const t of [gripAt, releaseAt, snapAt, mealDuration]) {
+      updateMeals(t - snack.age);
+      draw();
+    }
+    check(!snack && skierMeals === 1, 'double counted meal');
+  }
+  for (const dx of [-94, 0, 94]) {
+    isolate(TRAILS[0]);
+    chase = true;
+    babyX = x - dx;
+    gap = 25;
+    if (dx) crash();
+    updateChase(0);
+    check(state === 'catch' && snack.side === Math.sign(dx), 'wrong rider grab');
+    for (const age of [0, gripAt, releaseAt, 0.56, snapAt, 1.18]) {
+      catchTime = age * catchPace;
+      draw();
+    }
+    check(!skierMeals && !mammothMeals, 'rider counted as a bystander');
+  }
+  const sheet = biteArt.girl;
+  delete biteArt.girl;
+  stageGrab(50, 15);
+  draw();
+  check(!snack, 'invisible grab while loading');
+  gap = 20;
+  updateChase(0);
+  catchTime = 0.4;
+  draw();
+  check(state === 'catch', 'missing legacy catch');
+  biteArt.girl = sheet;
   isolate(TRAILS[0]);
   add(95, x, 'skier');
   herd.push({ x: x + 110, z: 460, bank: 1, type: 'mammoth' });
@@ -142,7 +210,7 @@
     if (snack) bites.add((snack.mammoth ? 'm' : 's') + biteStage(snack.age));
     draw();
   }
-  check(bites.size === 6 && !snack, 'bite phases and recovery');
+  check(bites.size === 8 && !snack, 'bite phases and recovery ' + [...bites]);
   check(crashes === 1, 'skier collision');
   check(skierMeals === 1 && mammothMeals === 1, 'one of each meal');
   finish(false);

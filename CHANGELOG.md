@@ -1,4 +1,8 @@
 # Changelog
+## V0.22 — Babyzilla grabs and throws
+
+Babyzilla is now a giant infant girl with a pink bow tie and a matching hair ribbon. She scoops with both hands in the center, swings up from either side and hooks high targets. A skier or mammoth that slips out of arm’s reach escapes. When she catches Adam she lifts him in his current pose and tosses him into her mouth. Chase speed, crash recovery, points and the shared leaderboard format stay the same.
+
 ## V0.21.1 — Shared scores
 
 Connected the leaderboard to the `mammoth-snowboard` Firebase Web app. The game still submits runs as version `0.21` with ruleset 1 to match the existing Firestore rules.

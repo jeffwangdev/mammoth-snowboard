@@ -25,7 +25,10 @@ function updateChase(dt) {
   gap = clamp(gap + (speed - pursuit) * dt, floor, 540);
   if (gap < 30) {
     caught = true;
-    if (artwork.has('catch')) {
+    if (biteArt.girl || artwork.has('catch')) {
+      snack = grabAttempt({ type: 'rider' });
+      $('notice').textContent = '';
+      $('routeHint').textContent = '';
       state = 'catch';
       clear();
     } else finish(false);
@@ -51,7 +54,18 @@ function crash() {
 function updateMeals(dt) {
   if (snack) {
     snack.age += dt;
-    if (snack.age >= mealDuration) snack = null;
+    if (!snack.grip && snack.age >= gripAt) {
+      // Follow a moving target until the fingers close. A miss leaves it in play.
+      const target = snack.target;
+      const point = targetPoint(target);
+      if (inReach(point, snack.side) && world - target.z >= 16) {
+        snack.grip = point;
+        target.eaten = true;
+        if (target.type === 'mammoth') mammothMeals++;
+        else skierMeals++;
+      } else snack = null;
+    }
+    if (snack?.age >= mealDuration) snack = null;
   }
   // Mammoths occupy the sidelines but never collide with Adam.
   while (nextMammoth < world + H - P + 180) {
@@ -68,127 +82,41 @@ function updateMeals(dt) {
     }
   }
   while (herd.length && herd[0].z < world - P - 50) herd.shift();
-  if (!chase || (snack && snack.age < 0.57)) return;
-  // Only targets that have already passed Adam may be eaten.
+  if (!chase || !biteArt.girl || (snack && snack.age < snapAt + 0.16)) return;
   for (const group of [herd, objects]) {
     for (const o of group) {
-      if (o.eaten || (o.type !== 'mammoth' && o.type !== 'skier')) continue;
-      const behind = world - o.z;
-      if (behind < 16 || behind > 100 || Math.abs(o.x - babyX) > 245 || sx(o.x) < -15 || sx(o.x) > W + 15)
-        continue;
-      o.eaten = true;
-      const mammoth = o.type === 'mammoth';
-      if (mammoth) mammothMeals++;
-      else skierMeals++;
-      snack = {
-        age: 0,
-        x: o.x,
-        y: P - behind - 32,
-        mammoth,
-        bank: o.bank,
-        side: o.x < babyX ? -1 : 1,
-        reach: Math.min(85, Math.abs(o.x - babyX) * 0.5),
-      };
+      if (o.eaten || (o.type !== 'mammoth' && o.type !== 'skier') || world - o.z < 16) continue;
+      const attempt = grabAttempt(o);
+      if (!attempt) continue;
+      snack = attempt;
       return;
     }
   }
 }
 
+// Use the same leap and sway for collision, rendering and hand placement.
+function mammothPose(o) {
+  const phase = rideTime * 2 + o.z;
+  const pose = ['trot', 'leap', 'trumpet', 'leap'][Math.floor((phase % 1) * 4)];
+  return {
+    image: alpine.get(pose) || alpine.get('mammoth'),
+    jump: 9 * Math.sin(phase * 2 * Math.PI) ** 2,
+    x: sx(o.x) - o.bank * 21 * Math.sin(phase * 1.6),
+  };
+}
+
 function drawHerd() {
   for (const o of herd) {
-    if (o.eaten) continue;
-    const phase = rideTime * 2 + o.z;
-    const pose = ['trot', 'leap', 'trumpet', 'leap'][Math.floor((phase % 1) * 4)];
-    const image = alpine.get(pose) || alpine.get('mammoth');
+    if (o.eaten || o === snack?.target) continue;
+    const { image, jump, x: mx } = mammothPose(o);
     if (!image) continue;
-    const jump = 9 * Math.sin(phase * 2 * Math.PI) ** 2;
-    const mx = sx(o.x) - o.bank * 21 * Math.sin(phase * 1.6),
-      y = P + o.z - world;
+    const y = P + o.z - world;
     oval(mx, y, 32 - jump * 0.6, 7, '#7398b655');
     g.save();
     g.translate(mx, y - jump);
     g.scale(-o.bank, 1);
     g.drawImage(image, -50, -89, 100, 100);
     g.restore();
-  }
-}
-
-// The feeding cooldown and pursuit still run on the simulation clock.
-// The last beat can overlap the next eligible meal without delaying it.
-const snapAt = 0.34,
-  mealDuration = 0.94;
-const reducedFX = matchMedia('(prefers-reduced-motion: reduce)');
-const biteArt = {};
-const biteReady = Promise.all(
-  ['bite_0', 'bite_1', 'bite_2', 'spray'].map(async (name) => {
-    const frame = new Image();
-    frame.src = 'assets/sprites/babyzilla/' + name + '.png';
-    try {
-      await frame.decode();
-      biteArt[name] = frame;
-      return true;
-    } catch {
-      return false;
-    }
-  }),
-);
-
-function biteStage(age) {
-  if (age < 0.13) return 0;
-  if (age < snapAt) return 1;
-  if (age < 0.76) return 2;
-  return 0;
-}
-
-// Align successive poses by the illustrated jaws. Lunge towards the target
-// and recoil in place, keeping the playable snow below Adam clear.
-function drawMeal() {
-  const { age, mammoth, bank } = snack;
-  const phase = biteStage(age);
-  const elapsed = age - snapAt;
-  const px = sx(babyX);
-  const py = Math.max(119, P - gap * 0.32);
-  const side = snack.side;
-  const reach = Math.sin(Math.PI * clamp((age - 0.08) / 0.56, 0, 1));
-  const chew = elapsed < 0 ? 0 : Math.sin(39 * elapsed) * Math.exp(-6 * elapsed);
-  const power = reducedFX.matches ? 0 : 1;
-  const grow = clamp(Math.min(age / 0.16, (mealDuration - age) / 0.2), 0, 1);
-  const size = 115 + grow * (mammoth ? 86 : 68) + power * 22 * chew;
-  const mx = clamp(px + side * (14 + power * reach * snack.reach), 88, W - 88);
-  const my = Math.min(P - 147, py - 54) - grow * 20 + power * (reach * 24 - 18 * chew);
-  const image = biteArt['bite_' + phase];
-  drawSpray(mx, my, elapsed);
-  if (image) {
-    const [u, v] = [
-      [0.61, 0.63],
-      [0.66, 0.55],
-      [0.68, 0.54],
-    ][phase];
-    g.save();
-    g.translate(mx, my);
-    g.scale(side, 1);
-    g.rotate(power * (0.12 * reach - 0.28 * chew));
-    g.drawImage(image, -size * u, -size * v, size, size);
-    g.restore();
-  } else if (!paintPose('lunge', Math.min(3, Math.floor(age * 10)), mx - 14, my + 48, 1.36)) baby();
-
-  if (elapsed < 0) {
-    const prey = alpine.get(mammoth ? 'trumpet' : 'skier');
-    if (!prey) return;
-    const t = age / snapAt;
-    const shrink = clamp((t - 0.63) / 0.37, 0, 1);
-    const scale = (mammoth ? 104 : 84) * (1 - 0.68 * shrink);
-    g.save();
-    g.translate(
-      sx(snack.x) * (1 - t) + mx * t,
-      snack.y * (1 - t) + my * t - power * 38 * Math.sin(t * Math.PI),
-    );
-    g.rotate(power * side * t * 2.6);
-    g.scale(mammoth ? -bank : 1, 1);
-    g.drawImage(prey, -scale / 2, -scale / 2, scale, scale);
-    g.restore();
-  } else {
-    drawImpact(mx, my, elapsed, mammoth ? 'CRUNCH!' : 'CHOMP!');
   }
 }
 
