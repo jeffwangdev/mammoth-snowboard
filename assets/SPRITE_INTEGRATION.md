@@ -37,3 +37,9 @@ Babyzilla's bite_0, bite_1 and bite_2 are 256 × 256 transparent PNGs generated 
 GPT Image generated the four infant expressions from young.png, bite_1.png and the alpine center.png reference. The transparent girl.webp sheet contains 627 px square cells in reading order for chase, open mouth, crunch and giggle. The open mouth sits at (320, 492) in its cell. The caught recap uses the last cell.
 
 babyzilla.js draws the jointed snowsuit, bow tie and hands. The victim draws between palms and fingers, follows the grip until release and then flies to the mouth. The original run and catch clips remain available if the face sheet fails to load.
+
+## V0.24
+
+GPT Image supplied the transparent chase.webp smile and stances.webp wipeouts. The 1254 px smile replaces the chase cell in girl.webp. The other expressions keep their original registration. The spray splits at (270, 225) and draws in head coordinates after the face and before the bow. Rear droplets draw behind the suit. Near droplets draw over the suit before the hands. Both follow the catch zoom.
+
+The 1536 × 1024 wipeout sheet uses alpine/right2.png, alpine/center.png and wipeout/0.png and 4.png as references. The top row is a backside tumble and the bottom row is a straight skid. Keep the last column boundary at x = 1000 to include the loose powder. The original wipeout PNGs supply the faceplant, shared recovery and loading fallback.

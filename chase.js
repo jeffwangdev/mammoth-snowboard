@@ -1,11 +1,12 @@
 'use strict';
 const recoveryTime = 1.65,
   stopTime = 0.43;
-let respite, rescueGap, protectedFall, topSpeed, snack, skierMeals, mammothMeals;
+let crashStyle, respite, rescueGap, protectedFall, topSpeed, snack, skierMeals, mammothMeals;
 let herd = [],
   nextMammoth;
 
 function resetChase() {
+  crashStyle = 'straight';
   respite = 0;
   protectedFall = false;
   topSpeed = speed;
@@ -40,6 +41,8 @@ function updateChase(dt) {
 function crash() {
   if (inv > 0) return;
   crashes++;
+  // Capture the visible stance before the stop resets steering.
+  crashStyle = Math.abs(edge) < neutralEdge ? 'straight' : edge < 0 ? 'frontside' : 'backside';
   // One isolated fall gets room to stand back up. Never increase the
   // current lead, and don't shield a string of crashes.
   protectedFall = respite <= 0;
@@ -120,13 +123,38 @@ function drawHerd() {
   }
 }
 
-function drawSpray(px, py, t) {
-  if (!biteArt.spray || t < 0 || t > 0.58) return;
-  const progress = reducedFX.matches ? 1 : 1 - (1 - clamp(t / 0.18, 0, 1)) ** 3;
-  const width = 120 + 355 * progress;
+// The painted jets meet at (270,225). Split them at the corners of the
+// mouth so the teeth stay visible as the head recoils.
+function drawSpray(t) {
+  if (!biteArt.spray || t < 0 || t >= 0.28) return;
+  const progress = reducedFX.matches ? 1 : 1 - (1 - Math.min(t / 0.16, 1)) ** 3;
+  const span = 42 + 162 * progress;
+  const height = span * 0.92;
+  const top = 2 - height * 225 / 360;
   g.save();
-  g.globalAlpha = clamp((0.58 - t) / 0.23, 0, 1);
-  g.drawImage(biteArt.spray, px - width / 2, py - width * 0.42, width, (width * 2) / 3);
+  g.globalAlpha *= clamp((0.28 - t) / 0.12, 0, 1);
+  g.drawImage(biteArt.spray, 0, 0, 270, 360, -12 - span, top, span, height);
+  g.drawImage(biteArt.spray, 270, 0, 270, 360, 12, top, span, height);
+  g.restore();
+}
+
+// Both planes share the actor's zoom. Detached drops follow gravity
+// independently of the recoil, passing behind the hands on the near plane.
+function drawBloodDrops(t, near) {
+  if (reducedFX.matches || t >= mealDuration - snapAt) return;
+  g.save();
+  g.globalAlpha *= clamp((mealDuration - snapAt - t) / 0.16, 0, 1);
+  for (let i = 0; i < (near ? 14 : 18); i++) {
+    const side = i % 2 ? 1 : -1;
+    const vx = side * ((near ? 150 : 305) + (i * 113) % 290);
+    const vy = (near ? 115 : -45) - (i * 157) % (near ? 240 : 330);
+    const radius = (near ? 3 : 1.5) + i % 3;
+    g.save();
+    g.translate(side * 16 + vx * t, -31 + vy * t + 385 * t * t);
+    g.rotate(Math.atan2(vy + 770 * t, vx));
+    oval(0, 0, radius * 1.85, radius, near ? '#d20a1d' : '#880722');
+    g.restore();
+  }
   g.restore();
 }
 
@@ -134,22 +162,6 @@ function drawImpact(px, py, t, label) {
   if (t < 0 || t > 0.6) return;
   g.save();
   g.globalAlpha = clamp((0.6 - t) / 0.19, 0, 1);
-  if (!reducedFX.matches) {
-    // A quick burst of blood droplets followed by gravity. Stable between frames.
-    for (let i = 0; i < 30; i++) {
-      const side = i % 2 ? 1 : -1;
-      const vx = side * (165 + ((i * 113) % 305));
-      const vy = -20 - ((i * 157) % 380);
-      const dx = side * 25 + vx * t,
-        dy = 12 + vy * t + 310 * t * t;
-      const radius = 2 + (i % 5);
-      g.save();
-      g.translate(px + dx, py + dy);
-      g.rotate(Math.atan2(vy + 770 * t, vx));
-      oval(0, 0, radius * 1.85, radius, i % 3 ? '#d20a1d' : '#880722');
-      g.restore();
-    }
-  }
   const sign = px > W / 2 ? 1 : -1;
   g.translate(clamp(px - sign * 125, 114, W - 114), Math.max(87, py - 106 - t * 68));
   g.rotate(0.12 * sign);

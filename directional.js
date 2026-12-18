@@ -3,6 +3,7 @@
 // GPT Image frames share a 256px cell. The midpoint of the bindings is
 // (128,174), even when the head and board tips move outside the stance.
 const spriteRoot = new URL('assets/alpine/', document.currentScript.src);
+const neutralEdge = 0.19;
 const angles = ['left3','left2','left1','center','right1','right2','right3'];
 const alpine = new Map();
 if (typeof backupPNG !== "undefined") {
@@ -29,7 +30,7 @@ function drawRider(ctx,x,y,edge,time,tuck=0) {
   // The physics edge already eases through neutral. Small residual roll
   // covers the intervals between the illustrated directions.
   const intensity = Math.abs(edge);
-  const level = intensity<.19 ? 0 : intensity<.57 ? 1 : intensity<.84 ? 2 : 3;
+  const level = intensity<neutralEdge ? 0 : intensity<.57 ? 1 : intensity<.84 ? 2 : 3;
   const offset = Math.sign(edge)*level;
   const airborne = tuck>.48;
   const pose = alpine.get(airborne?'air':angles[3+offset]) || alpine.get('center');

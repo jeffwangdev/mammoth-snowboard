@@ -1,4 +1,11 @@
 # Changelog
+
+## V0.24 — Three wipeouts and a friendlier chase
+
+Adam faceplants on a frontside turn, tumbles backward on a backside turn and skids to a seated stop when riding straight. Each crash keeps the same 0.43-second stop and 1.65-second recovery.
+
+Babyzilla smiles while chasing. She can grab Adam mid-tumble. The bite spray starts at her mouth, follows the close-up and passes behind her hands. Smaller drops travel behind her.
+
 ## V0.23 — Mammoth map and chase refinements
 
 Choose from 13 runs on the Mammoth map. The in-game dot follows the bends from top to bottom. The separate menu for classic runs, endless mode and Dragons Tail is gone. Saved scores remain intact.

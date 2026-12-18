@@ -6,9 +6,9 @@ const gripAt = 0.14, releaseAt = 0.41, snapAt = 0.76, mealDuration = 1.27;
 const catchPace = 1.34, catchDuration = mealDuration * catchPace;
 const reducedFX = matchMedia('(prefers-reduced-motion: reduce)');
 const biteArt = {};
-const biteReady = Promise.all(['girl', 'spray'].map(async (name) => {
+const biteReady = Promise.all(['girl', 'chase', 'spray'].map(async (name) => {
   const image = new Image();
-  image.src = 'assets/sprites/babyzilla/' + name + (name === 'girl' ? '.webp' : '.png');
+  image.src = 'assets/sprites/babyzilla/' + name + (name === 'spray' ? '.png' : '.webp');
   try {
     await image.decode();
     biteArt[name] = image;
@@ -25,7 +25,7 @@ function babyY() {
 function targetPoint(o) {
   const origin = sx(babyX);
   if (o.type === 'rider') {
-    return { x: sx(x) - origin, y: P - air * 0.72 - (inv > 0 ? 14 : 26) - babyY() };
+    return { x: sx(x) - origin, y: P - air * 0.72 - riderGripHeight() - babyY() };
   }
   const mammoth = o.type === 'mammoth' ? mammothPose(o) : null;
   return {
@@ -104,7 +104,7 @@ function drawBabyzilla() {
   g.save();
   g.translate(px, py);
   g.scale(zoom, zoom);
-  if (elapsed >= 0) drawSpray(0, -33, elapsed);
+  if (elapsed >= 0) drawBloodDrops(elapsed, false);
 
   let pose, target;
   if (snack && age < snapAt) {
@@ -135,7 +135,8 @@ function drawBabyzilla() {
     return { side, hand, grip };
   });
 
-  drawSnowsuit(stride, recoil, phase, pose, lean);
+  drawSnowsuit(stride, recoil, phase, pose, lean, elapsed);
+  if (elapsed >= 0) drawBloodDrops(elapsed, true);
   for (const arm of arms) drawHand(arm, false);
   g.restore();
   if (rider && age < gripAt) {
@@ -150,7 +151,7 @@ function drawBabyzilla() {
     g.scale(pose.size, pose.size);
     if (rider) {
       // Keep Adam's exact wipeout, airborne or riding pose as she lifts him.
-      g.translate(-sx(x), -P + air * 0.72 + (inv > 0 ? 14 : 26));
+      g.translate(-sx(x), -P + air * 0.72 + riderGripHeight());
       if (!riderPose()) paintPose('ride', 0, sx(x), P - air * 0.72, 1);
     } else {
       const size = snack.mammoth ? 100 : 78;
@@ -232,7 +233,7 @@ function drawHand({ side, hand, grip }, foreground) {
   g.restore();
 }
 
-function drawSnowsuit(stride, recoil, phase, pose, lean) {
+function drawSnowsuit(stride, recoil, phase, pose, lean, elapsed) {
   oval(-lean.x, 91 - lean.y, 61, 11, '#40608055');
   for (const side of [-1, 1]) {
     const step = side * stride;
@@ -255,8 +256,14 @@ function drawSnowsuit(stride, recoil, phase, pose, lean) {
   g.save();
   g.translate(0, -33 - recoil * 9);
   if (!reducedFX.matches) g.rotate(phase === 0 ? stride * 0.065 + (pose ? snack.side * 0.12 : 0) : recoil * 0.12);
-  g.drawImage(biteArt.girl, (phase % 2) * 627, Math.floor(phase / 2) * 627, 627, 627,
-    -96, -147.6, 188.1, 188.1);
+  if (phase === 0 && biteArt.chase) {
+    g.drawImage(biteArt.chase, -86, -138, 169, 169);
+  } else {
+    const cell = phase || 3; // Fall back to the giggle while the smile loads.
+    g.drawImage(biteArt.girl, (cell % 2) * 627, Math.floor(cell / 2) * 627, 627, 627,
+      -96, -147.6, 188.1, 188.1);
+  }
+  if (phase === 2) drawSpray(elapsed);
   g.restore();
 
   // Satin bow tie, kept clear of the mouth even in the bite pose.

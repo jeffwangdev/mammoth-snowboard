@@ -26,6 +26,34 @@
   };
   for (const tilt of [-1, -0.7, -0.3, 0, 0.3, 0.7, 1]) drawRider(probe, 0, 0, tilt, 0);
   check(poses.length === 7 && poses.every((p, i) => p === alpine.get(angles[i])), 'directional sprites');
+  // A second hit or fresh steering during recovery must not change the fall.
+  for (const [tilt, style] of [[-1, 'frontside'], [-0.19, 'frontside'], [-0.18, 'straight'],
+    [0, 'straight'], [0.18, 'straight'], [0.19, 'backside'], [1, 'backside']]) {
+    isolate(realRuns[0]);
+    check(crashStyle === 'straight', 'stale fall on retry');
+    edge = tilt;
+    crash();
+    check(edge === 0 && crashStyle === style && inv === 1.65, 'impact stance ' + tilt);
+    edge = tilt > 0 ? -1 : 1;
+    crash();
+    check(crashStyle === style && crashes === 1, 'changed stance during recovery');
+    for (const t of [0.04, 0.22, 0.46, 0.8, 1.1, 1.5]) {
+      inv = recoveryTime - t;
+      g.clearRect(0, 0, W, H);
+      check(riderPose(), 'missing ' + style + ' pose');
+      const pixels = g.getImageData(W / 2 - 90, P - 160, 180, 190).data;
+      check(pixels.some((v, i) => i % 4 === 3 && v > 200), 'empty fall frame');
+      if (t === 0.22) {
+        // Only the backside somersault puts the board above the head.
+        let highBoard = 0;
+        for (let i = 0; i < 36 * 180 * 4; i += 4) {
+          if (pixels[i] > 210 && pixels[i + 1] > 135 && pixels[i + 2] < 55) highBoard++;
+        }
+        check((highBoard > 100) === (style === 'backside'), 'board position ' + style);
+        if (style === 'backside') check(riderGripHeight() > 75, 'mid-flip pickup');
+      }
+    }
+  }
   for (const type of ['tree', 'rock', 'skier', 'tower']) {
     isolate(realRuns[0]);
     const hazard = { x: x + 21, z: world, type };
@@ -209,6 +237,26 @@
     }
     check(!snack && skierMeals === 1, 'double counted meal');
   }
+  // Test the painted layer itself, excluding particles. It must show on
+  // both cheeks, with the center of the clenched teeth left unobstructed.
+  stageGrab(0, 42);
+  updateMeals(gripAt);
+  updateMeals(snapAt + 0.16 - gripAt);
+  const spray = biteArt.spray;
+  const mouthPixels = () => {
+    draw();
+    return g.getImageData(W / 2 - 48, Math.round(babyY()) - 42, 96, 20).data;
+  };
+  const painted = mouthPixels();
+  delete biteArt.spray;
+  const bare = mouthPixels();
+  biteArt.spray = spray;
+  const changes = [0, 0, 0];
+  for (let i = 0; i < painted.length; i += 4) {
+    const dx = (i / 4) % 96 - 48;
+    if (Math.abs(painted[i + 1] - bare[i + 1]) > 35) changes[dx < -10 ? 0 : dx > 10 ? 2 : 1]++;
+  }
+  check(changes[0] > 50 && !changes[1] && changes[2] > 50, 'spray depth ' + changes);
   for (const dx of [-94, 0, 94]) {
     isolate(realRuns[0]);
     chase = true;

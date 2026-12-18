@@ -142,28 +142,107 @@ const wipeoutFrames = Array.from({ length: 6 }, (_, i) => {
   image.src = 'assets/wipeout/' + i + '.png';
   return image;
 });
+const stanceSheet = new Image();
+stanceSheet.src = 'assets/wipeout/stances.webp';
 const wipeoutReady = Promise.all(
-  wipeoutFrames.map((frame) =>
+  [...wipeoutFrames, stanceSheet].map((frame) =>
     frame.decode().then(
       () => true,
       () => false,
     ),
   ),
 );
+// The third column starts slightly left of the grid line. Each source
+// window has its own snow contact point or airborne pivot in sheet pixels.
+const stanceCells = [
+  // left, top, width, pivot x, pivot y
+  [0, 0, 512, 270, 286],
+  [512, 0, 488, 748, 258],
+  [1000, 0, 536, 1248, 422],
+  [0, 512, 512, 255, 940],
+  [512, 512, 488, 750, 932],
+  [1000, 512, 536, 1255, 940],
+];
+
+function drawCrashCell(frame, dx, dy, angle, scale) {
+  const [left, top, width, cx, cy] = stanceCells[frame];
+  g.save();
+  g.translate(dx, dy);
+  g.rotate(angle);
+  g.scale(scale, scale);
+  g.drawImage(stanceSheet, left, top, width, 512, left - cx, top - cy, width, 512);
+  g.restore();
+}
+
+function crashLift(t) {
+  const progress = Math.min(t / stopTime, 1);
+  if (stanceSheet.naturalWidth && crashStyle === 'straight') return 0;
+  const apex = stanceSheet.naturalWidth && crashStyle === 'backside' ? 49 : 22;
+  return 4 * progress * (1 - progress) * apex;
+}
+
+// The catch freezes the current pose. Grab the torso even mid-somersault.
+function riderGripHeight() {
+  if (air > 0 || inv <= 0) return 26;
+  const t = recoveryTime - inv;
+  if (t < stopTime) return 37 + crashLift(t);
+  return t < 1.03 && crashStyle !== 'straight' ? 17 : 30;
+}
+
+function drawBackside(t) {
+  const roll = Math.min(t / stopTime, 1);
+  const height = crashLift(t);
+  if (roll < 0.29) {
+    // The board catches, then the rider pitches back over his shoulder.
+    drawCrashCell(0, 12 * roll / 0.29, -42 - height, roll * 4.6, 0.24);
+  } else if (roll < 0.84) {
+    // The middle pose is already inverted. Rotate through its center.
+    drawCrashCell(1, 12, -44 - height, (roll - 0.59) * 5.7, 0.25);
+  } else {
+    const bounce = Math.sin(Math.PI * clamp((t - stopTime) / 0.22, 0, 1));
+    drawCrashCell(2, 12 * (1 - ease((t - stopTime) / 0.54)), -height - 8 * bounce,
+      (roll - 1) * 2.4 - bounce * 0.17, 0.25);
+  }
+}
+
+function drawStraight(t) {
+  const skid = Math.min(t / stopTime, 1);
+  const bounce = Math.sin(Math.PI * clamp((t - stopTime) / 0.18, 0, 1));
+  // The board slides toward the camera, then kicks up powder on impact.
+  const frame = t < 0.37 ? 3 : t < 0.66 ? 4 : 5;
+  const scale = 0.22 + 0.035 * skid - 0.025 * ease((t - stopTime) / 0.48);
+  drawCrashCell(frame, 0, 7 * skid - 10 * bounce, 0.09 * Math.sin(skid * Math.PI * 2), scale);
+}
+
 function drawWipeout(px, py) {
   const t = recoveryTime - inv;
-  const frame = t < 0.12 ? 0 : t < 0.26 ? 1 : t < 0.43 ? 2 : t < 0.67 ? 3 : t < 1.03 ? 4 : 5;
   if (t >= 1.36) return paintPose('recovery', Math.min(6, 4 + Math.floor((t - 1.36) * 10)), px, py, 1.05);
-  const image = wipeoutFrames[frame];
-  if (!image.naturalWidth) return paintPose('crash', [0, 1, 2, 5, 7, 6][frame], px, py, 1.12);
-  const arc = Math.sin(Math.PI * Math.min(t / 0.43, 1));
-  const size = 129 + arc * 18;
   g.save();
-  g.translate(px + arc * 12, py - arc * 34);
-  g.drawImage(image, -size / 2, -size * [0.86, 0.78, 0.79, 0.72, 0.7, 0.76][frame], size, size);
-  const burst = (t - 0.43) / 0.52;
-  if (burst >= 0 && burst <= 1) {
-    g.globalAlpha = 1 - burst;
+  g.translate(px, py);
+  if (stanceSheet.naturalWidth && crashStyle !== 'frontside' && t < 1.03) {
+    if (crashStyle === 'backside') drawBackside(t);
+    else drawStraight(t);
+  } else {
+    // Frontside faceplant, shared get-up pose and fallback for a missing sheet.
+    // Keep the hands out in front until the face hits the snow.
+    const frame = t < 0.12 ? 0 : t < stopTime ? 1 : t < 0.67 ? 3 : t < 1.03 ? 4 : 5;
+    const image = wipeoutFrames[frame];
+    if (!image.naturalWidth) {
+      g.restore();
+      return paintPose('crash', [0, 1, 2, 5, 7, 6][frame], px, py, 1.12);
+    }
+    const height = crashLift(t);
+    const size = 129 + height * 0.6;
+    const anchor = [0.86, 0.83, 0.79, 0.72, 0.7, 0.76][frame];
+    g.save();
+    g.translate(-height * 0.45, -height);
+    if (frame === 1) g.rotate((t - 0.26) * 1.7);
+    g.drawImage(image, -size / 2, -size * anchor, size, size);
+    g.restore();
+  }
+  const burst = (t - stopTime) / 0.52;
+  if (burst >= 0 && burst <= 1 && state !== 'catch') {
+    g.globalAlpha *= 1 - burst;
     for (let i = 0; i < 24; i++) {
       const angle = i * 2.4;
       const dx = Math.sin(angle) * (40 + 68 * burst);
@@ -234,10 +313,14 @@ function drawPursuer() {
       adam();
     } else {
       // The last two poses already include Adam.
-      const t=catchTime-.30;
-      drawSpray(sx(x),P-53,t);
+      const t = catchTime - 0.30;
       paintPose('catch', i, sx(x), P, 1.4);
-      drawImpact(sx(x),P-53,t,'GULP!');
+      g.save();
+      g.translate(sx(x) - 24, P - 76);
+      g.scale(0.6, 0.6);
+      drawSpray(t);
+      g.restore();
+      drawImpact(sx(x), P - 53, t, 'GULP!');
     }
     return;
   }
