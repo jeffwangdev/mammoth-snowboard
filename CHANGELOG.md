@@ -1,4 +1,7 @@
 # Changelog
+## V0.17 — Mapped runs and Babyzilla chase
+Added four scaled routes from mapped Mammoth trails with a live position inset and contour-based pacing. A wipeout stops the board for 0.43 seconds and plays a six-frame tumble. Babyzilla closes faster, with recovery protection on isolated falls. She can eat passed skiers and mammoths. The animated run recap includes time, speed, distance, clean landings, wipeouts, rings and both meal counts.
+
 ## V0.16.2 — Gondola crossings and forest
 Gondolas travel on full-width cables supported by paired towers. Avoid the striped bases, including during jumps. Mammoths trot, hop and trumpet along the sidelines. Dense off-trail forest uses three additional tree variants. The background trees are decorative.
 

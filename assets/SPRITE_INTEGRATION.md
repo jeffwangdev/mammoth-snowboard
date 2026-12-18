@@ -19,3 +19,6 @@ The illustrated PNGs in assets/alpine supersede the torso rig and its export ins
 
 ## V0.16.2
 GPT Image supplied three mammoth poses, three forest variants and the lift tower, using the original mammoth and cabin as references. The cabin grip is 16 px below its top at display size. Tower rollers are 137 px above each collision point. Keep the cable slope aligned with the short section in cabin.png. Background trees are clipped by the trail surface. Existing individually placed obstacle trees retain collisions.
+
+## V0.17
+GPT Image generated six wipeout poses using the approved alpine left2.png reference. Frames 0–5 in assets/wipeout are 256 px RGBA. Each draws with its own vertical offset during the stop, tumble, impact and recovery. The original crash and recovery clips remain as backups.

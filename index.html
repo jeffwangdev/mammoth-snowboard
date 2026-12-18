@@ -1,1 +1,78 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Adam's Dadchlelor Party Escape</title><link rel="stylesheet" href="style.css?v=162"><meta name="theme-color" content="#173d50"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"></head><body><main><header><b>Adam's Dadchlelor Party Escape</b><small>MAMMOTH · V0.16.2</small></header><section id="menu"><h1>Choose your lift</h1><p>Explore Mammoth-inspired winding trails. Routes are arcade approximations, not a navigation map.</p><div id="routes"><p>Loading lifts… If this stays visible, refresh the page.</p></div><p>Drag and hold to carve. Release to ride straight. Tap to jump; swipe left/right for spins, up for backflip, down for frontflip. Jump through gold rings and escape Babyzilla!</p></section><section id="play" hidden><div id="hud"><span id="score"></span><span id="speed"></span><span id="distance"></span><span id="best"></span></div><div id="stage"><canvas id="canvas" width="600" height="760"></canvas><div id="notice"></div></div><div id="pad">← DRAG & HOLD TO CARVE →</div><nav><button id="jump">Jump</button><button id="grab">Frontflip</button><button id="tail">Backflip</button><button id="pause">Pause</button><button id="finish">Finish</button></nav></section><section id="results" hidden><h1 id="resultTitle"></h1><p id="resultStats"></p><button id="retry">Ride again</button><button id="back">Choose lift</button></section></main><script src="trails.js?v=162"></script><script src="assets/alpine/backups.js?v=162"></script><script src="directional.js?v=162"></script><script src="sprites.js?v=162"></script><script src="game.js?v=162"></script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <title>Adam's Dadchlelor Party Escape</title>
+    <link rel="stylesheet" href="style.css?v=17" />
+    <meta name="theme-color" content="#173d50" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="manifest.webmanifest" />
+  </head>
+  <body>
+    <main>
+      <header><b>Adam's Dadchlelor Party Escape</b><small>MAMMOTH · V0.17</small></header>
+      <section id="menu">
+        <h1>Choose your run</h1>
+        <p>
+          Follow Mammoth trail lines and elevation contours with arcade scaling. For gameplay only.
+          <small
+            >© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · USGS 3DEP
+            via <a href="https://github.com/helee-now/snowbuddy-ski-map-data">SnowBuddy</a> ·
+            <a href="terrain/routes.js" download>Route data</a> (<a
+              href="https://opendatacommons.org/licenses/odbl/1-0/"
+              >ODbL</a
+            >)</small
+          >
+        </p>
+        <div id="routes"><p>Loading lifts… If this stays visible, refresh the page.</p></div>
+        <p>
+          Drag and hold to carve. Release to ride straight. Tap to jump; swipe left/right for spins, up for
+          backflip, down for frontflip. Jump through gold rings and escape Babyzilla!
+        </p>
+      </section>
+      <section id="play" hidden>
+        <div id="hud">
+          <span id="score"></span><span id="speed"></span><span id="distance"></span><span id="best"></span>
+        </div>
+        <div id="stage">
+          <canvas id="canvas" width="600" height="760"></canvas>
+          <div id="notice"></div>
+        </div>
+        <div id="pad">← DRAG & HOLD TO CARVE →</div>
+        <nav>
+          <button id="jump">Jump</button><button id="grab">Frontflip</button
+          ><button id="tail">Backflip</button><button id="pause">Pause</button
+          ><button id="finish">Finish</button>
+        </nav>
+      </section>
+      <section id="results" hidden>
+        <div class="ticket">
+          <div class="hero">
+            <img id="recapArt" alt="" />
+            <div id="courseName"></div>
+            <h1 id="resultTitle"></h1>
+            <div class="total"><strong id="pointsTotal"></strong> PTS</div>
+            <strong id="record"></strong>
+          </div>
+          <dl id="resultStats"></dl>
+          <div class="actions">
+            <button id="retry">Ride again</button><button id="back">Choose run</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script src="trails.js?v=17"></script>
+    <script src="terrain/routes.js?v=17"></script>
+    <script src="terrain/play.js?v=17"></script>
+    <script src="chase.js?v=17"></script>
+    <script src="results.js?v=17"></script>
+    <script src="assets/alpine/backups.js?v=17"></script>
+    <script src="directional.js?v=17"></script>
+    <script src="sprites.js?v=17"></script>
+    <script src="game.js?v=17"></script>
+  </body>
+</html>

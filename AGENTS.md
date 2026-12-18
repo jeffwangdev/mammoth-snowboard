@@ -39,3 +39,6 @@ Creepy puppet-inspired baby, green puffer palette, riskier late tricks and tight
 
 ## V0.14
 Sprite playback and crop corrections live in sprites.js. Keep procedural rendering available during loading and on asset errors. Mobile Chromium emulation tested. Physical Android playtesting pending.
+
+## V0.17
+The owner requested that future changes be tested, committed and published to GitHub Pages by default. Verify the deployment for the pushed commit. Preserve concurrent work. See terrain/README.md for licensed data and tests/smoke.py for browser checks. V0.17 covers the chase, results and four mapped courses. Online leaderboard and branching lift connections remain future work.
