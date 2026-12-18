@@ -26,20 +26,25 @@ function preloadSprite(name) {
 const riderReady = Promise.all([...angles,'air'].map(preloadSprite)).then(ok=>ok.every(Boolean));
 const resortReady = Promise.all([...scenery,'skierL','skier','skierR'].map(preloadSprite));
 
-function drawRider(ctx,x,y,edge,time,tuck=0) {
+const riderRect = [-62, -174 * 124 / 256, 124, 124];
+function riderStance(edge, tuck = 0) {
   // The physics edge already eases through neutral. Small residual roll
   // covers the intervals between the illustrated directions.
   const intensity = Math.abs(edge);
   const level = intensity<neutralEdge ? 0 : intensity<.57 ? 1 : intensity<.84 ? 2 : 3;
   const offset = Math.sign(edge)*level;
-  const airborne = tuck>.48;
-  const pose = alpine.get(airborne?'air':angles[3+offset]) || alpine.get('center');
-  if (!pose) return false;
+  const image = alpine.get(tuck > .48 ? 'air' : angles[3 + offset]) || alpine.get('center');
+  const angle = level === 3 ? Math.sign(edge) * .21 : (offset / 3 - edge) * .32;
+  return { image, angle };
+}
+
+function drawRider(ctx,x,y,edge,time,tuck=0) {
+  const { image, angle } = riderStance(edge, tuck);
+  if (!image) return false;
   ctx.save();
   ctx.translate(x,y);
-  ctx.rotate(level===3 ? Math.sign(edge)*.21 : (offset/3-edge)*.32);
-  const size = 124;
-  ctx.drawImage(pose,-size/2,-174*size/256,size,size);
+  ctx.rotate(angle);
+  ctx.drawImage(image, ...riderRect);
   ctx.restore();
   return true;
 }

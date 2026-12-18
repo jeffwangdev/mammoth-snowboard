@@ -1,6 +1,6 @@
 # Gameplay quick reference
 
-V0.26 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
+V0.27 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
 
 | Area | Source | Behavior |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ V0.26 runs as classic scripts in the order listed at the end of index.html. Edit
 - The hand closes after 0.14 seconds. A skier or mammoth must have passed Adam by at least 16 downhill pixels and be within 108 pixels of the chosen shoulder at both approach and contact. Targets within 42 pixels of center must be reachable by both hands. The grip uses the current skier pose or mammoth jump and sway.
 - Her sleeves extend up to 74 pixels. She leans into longer grabs while keeping the 108-pixel range. The wire and gondolas switch layers together when the crossing at her lateral position passes her feet.
 - Babyzilla releases at 0.41 seconds, bites at 0.76 seconds and finishes giggling at 1.27 seconds. A new grab can start 0.16 seconds after the bite. The rider catch freezes play and stretches the sequence to 1.70 seconds. Reduced motion suppresses the zoom, spin, recoil and flying droplets.
-- V0.26 keeps the V0.21 run format and ruleset 1 for shared scores.
+- V0.27 keeps the V0.21 run format and ruleset 1 for shared scores.
 
 ## Camera and trail
 
@@ -33,7 +33,11 @@ The same 0.19 steering threshold selects both the visible turn and the crash. Be
 
 ## Collision tuning
 
-`touchesHazard` in game.js expands each solid footprint by the rider's reach and rounds the corners. The table gives the object dimensions in world pixels before adding the board. The board extends 18 pixels to each side, 26 ahead and 12 behind when straight. At full edge those distances are 41, 15 and 16 respectively.
+For a grounded rider, `touchesHazard` checks the visible outlines of signs, lift poles and skiers. The rider mask includes the board, hands and can. Skiers use their current pose including ski poles. The masks ignore shadows, overhead rollers and pixels below half opacity. The comparison runs only when the obstacle base is between 32 pixels behind and 48 ahead. At other depths a tall object may briefly hide the rider.
+
+The masks use the same drawing rectangles as the game and are cached by image and rotation rounded to 0.01 radians. Keep a clear lane for moving skiers when placing signs and towers, including on short screens.
+
+For other obstacles, airborne checks and browsers that block canvas reads, the game expands each solid footprint by the rider's reach and rounds the corners. The table gives the object dimensions in world pixels before adding the board. The board extends 18 pixels to each side, 26 ahead and 12 behind when straight. At full edge those distances are 41, 15 and 16 respectively.
 
 | Object | Half-width | Half-depth |
 | --- | ---: | ---: |

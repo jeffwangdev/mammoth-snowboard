@@ -65,8 +65,7 @@
     }
   }
   for (const [type, across, ahead] of [
-    ['tree', 51, 39], ['rock', 42, 38], ['skier', 35, 40],
-    ['tower', 33, 36], ['sign', 65, 36], ['groomer', 62, 48],
+    ['tree', 51, 39], ['rock', 42, 38], ['groomer', 62, 48],
   ]) {
     isolate(realRuns[0]);
     const hit = (dx, dz) => touchesHazard({ type, x: x + dx, z: world + dz });
@@ -91,6 +90,59 @@
     for (let i = 0; i < 8; i++) update(0.02);
     check(crashes === 1, type + ' offset hit');
   }
+  // Compare collision results with the actual canvas art. Scan the outer
+  // rows of each independent drawing, ignoring translucent snow shadows.
+  isolate(realRuns[0]);
+  const silhouette = (paint) => {
+    g.clearRect(0, 0, W, H);
+    paint();
+    const pixels = g.getImageData(W / 2 - 64, P - 100, 128, 136).data;
+    return Array.from({ length: 136 }, (_, row) => {
+      let left = 128, right = -1;
+      for (let col = 0; col < 128; col++) {
+        if (pixels[(row * 128 + col) * 4 + 3] < 190) continue;
+        left = Math.min(left, col);
+        right = col;
+      }
+      return { left, right };
+    });
+  };
+  const riders = [-1, -2 / 3, -1 / 3, 0, 1 / 3, 2 / 3, 1].map(tilt => {
+    edge = tilt;
+    return { tilt, rows: silhouette(riderPose) };
+  });
+  for (const [type, z] of [['sign', 100], ['tower', 100], ['skier', 99], ['skier', 100], ['skier', 102]]) {
+    world = z;
+    const rows = silhouette(() => obj({ type, x, z }));
+    const hit = dx => touchesHazard({ type, x: x + dx, z });
+    for (const rider of riders) {
+      edge = rider.tilt;
+      for (const side of [-1, 1]) {
+        const limit = Math.max(...rows.map((o, i) => side > 0
+          ? rider.rows[i].right - o.left : o.right - rider.rows[i].left));
+        check(hit(side * limit), type + ' missed visible edge ' + side + '/' + edge);
+        check(!hit(side * (limit + 3)), type + ' hit transparent gap ' + side + '/' + edge);
+      }
+    }
+    edge = 0;
+    check(!touchesHazard({ type, x, z: z + 75 }), type + ' premature impact');
+    air = 65;
+    check(hit(0) === (type === 'tower'), type + ' jump clearance');
+    air = 0;
+  }
+  for (const [type, dx] of [['sign', -66], ['tower', -34], ['skier', -36]]) {
+    isolate(realRuns[0]);
+    add(99, x + dx, type);
+    for (let i = 0; i < 20; i++) update(0.02);
+    check(crashes === 1 && objects[0].used, type + ' glancing contact');
+  }
+  for (const [type, distance] of [['sign', 78], ['tower', 52]]) {
+    isolate(realRuns[0]);
+    add(100, x, type);
+    add(100, x + distance + 2, 'skier');
+    for (let i = 0; i < 30; i++) moveSkier(objects[1], 0.02);
+    check(objects[1].x >= x + distance && objects[1].x < x + distance + 2, type + ' skier drift');
+  }
   // Check a generated sign, including its position after a skier moves nearby.
   start(realRuns[0]);
   const sign = objects.find(o => o.type === 'sign');
@@ -101,7 +153,7 @@
   for (let i = 0; i < 30; i++) update(0.02);
   check(sign.x === signX && sign.used && crashes === 1, 'missed or moved sign');
   isolate(realRuns[0]);
-  for (const [type, key] of [['tree', 'fir'], ['sign', 'sign'], ['groomer', 'groomer']]) {
+  for (const [type, key] of [['tree', 'fir'], ['sign', 'sign'], ['tower', 'tower'], ['groomer', 'groomer']]) {
     const image = alpine.get(key);
     alpine.delete(key);
     check(!touchesHazard({ x, z: world, type }), 'invisible ' + type);

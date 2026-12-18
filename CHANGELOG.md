@@ -1,5 +1,9 @@
 # Changelog
 
+## V0.27 — Close passes
+
+Grounded collisions with Mammoth signs, lift poles and other skiers now follow the visible rider and obstacle shapes. Adam's reach changes with his stance and each skier's lean matters. Skiers also keep clear of lift poles and signs as they move.
+
 ## V0.26 — Babyzilla runs into view
 
 At 45% of the run Babyzilla sprints in from above the screen. Her steps slow as she reaches her normal chase position after 0.8 seconds. She can grab passing skiers and mammoths once she arrives.

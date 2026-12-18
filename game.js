@@ -150,7 +150,9 @@ function add(z, x, type) {
   objects.push({ z, x, type, used: false });
 }
 function populate() {
-  while (next < world + H - P + 440) {
+  // On short screens, populate through the farthest candidate tower
+  // (930 ahead plus its cable offset and 170 px of clearance) first.
+  while (next < world + Math.max(H - P + 440, 1130)) {
     if (atStation(next)) {
       next += 160;
       continue;
@@ -238,8 +240,7 @@ function finish(complete) {
   showRecap(run, old);
   leaderboard.save(key, run);
 }
-// Solid half-width and half-depth at snow level. Include the sign panel
-// and plow blade, but exclude shadows, padding, lift arms and skier poles.
+// Ground footprints for scenery and a fallback when pixels are unavailable.
 const hazardSize = {
   tree: [33, 13],
   rock: [24, 12],
@@ -248,19 +249,84 @@ const hazardSize = {
   sign: [47, 10],
   groomer: [44, 22],
 };
+// Share the exact display rectangles with obj(). The collision canvas
+// covers x = -64..63 and y = -124..35, leaving the lift rollers overhead.
+const contactRects = {
+  sign: [-56, -112 * 0.89, 112, 112],
+  tower: [-80, -157, 160, 160],
+  skier: [-39, -53, 78, 78],
+};
+const masks = new WeakMap();
+const contactCanvas = document.createElement('canvas');
+contactCanvas.width = 128;
+contactCanvas.height = 160;
+const contactContext = contactCanvas.getContext('2d', { willReadFrequently: true });
+
+function spriteMask(image, rect, angle = 0) {
+  // Round residual stance rotation to within half a pixel at the board.
+  const key = Math.round(angle * 100);
+  let cache = masks.get(image);
+  if (!cache) {
+    cache = new Map();
+    masks.set(image, cache);
+  }
+  if (cache.has(key)) return cache.get(key);
+  const ctx = contactContext;
+  ctx.clearRect(0, 0, 128, 160);
+  ctx.save();
+  ctx.translate(64, 124);
+  ctx.rotate(key / 100);
+  ctx.drawImage(image, ...rect);
+  ctx.restore();
+  let mask = null;
+  try {
+    const pixels = ctx.getImageData(0, 0, 128, 160).data;
+    mask = new Uint8Array(128 * 160);
+    for (let i = 0; i < mask.length; i++) mask[i] = pixels[i * 4 + 3] >= 128;
+  } catch (error) {
+    // Some file:// previews disallow pixel reads. Keep ground collisions.
+    if (error.name !== 'SecurityError') throw error;
+  }
+  cache.set(key, mask);
+  return mask;
+}
+
+function overlapMasks(rider, obstacle, dx, dz) {
+  const left = Math.max(0, dx), right = Math.min(128, 128 + dx);
+  const bottom = Math.min(160, 160 + dz);
+  const offset = dz * 128 + dx;
+  for (let row = Math.max(0, dz); row < bottom; row++) {
+    const end = row * 128 + right;
+    for (let i = row * 128 + left; i < end; i++) {
+      if (rider[i] && obstacle[i - offset]) return true;
+    }
+  }
+  return false;
+}
+
 function touchesHazard(o) {
   if (inv > 0 || (air >= 20 && o.type !== 'tower')) return false;
+  // Only compare silhouettes in the same strip of snow. A distant pole
+  // can pass in front of the rider well before he reaches its base.
+  const dz = o.z - world;
+  if (dz < -32 || dz > 48 || Math.abs(o.x - x) > 112) return false;
+  const image = obstacleArt(o);
+  if (!image && o.type !== 'rock') return false;
+  const rect = contactRects[o.type];
+  if (rect && !air) {
+    const rider = riderStance(edge);
+    const body = rider.image && spriteMask(rider.image, riderRect, rider.angle);
+    const hazard = spriteMask(image, rect);
+    if (body && hazard) return overlapMasks(body, hazard, Math.round(o.x - x), Math.round(dz));
+  }
   const [halfWidth, halfDepth] = hazardSize[o.type];
   // The board projects farther across the slope and less downhill on edge.
   // Round the corners so glancing past an empty sprite corner stays safe.
   const turn = Math.abs(edge);
-  const dz = o.z - world;
   const reach = dz >= 0 ? 26 - 11 * turn : 12 + 4 * turn;
   const dx = Math.max(0, Math.abs(o.x - x) - halfWidth) / (18 + 23 * turn);
   const depth = Math.max(0, Math.abs(dz) - halfDepth) / reach;
-  if (dx * dx + depth * depth >= 1) return false;
-  // A failed image load must never create an invisible obstacle.
-  return o.type === 'rock' || !!obstacleArt(o);
+  return dx * dx + depth * depth < 1;
 }
 function obstacleArt(o) {
   if (o.type === 'tree') return alpine.get('fir');
@@ -271,6 +337,20 @@ function obstacleArt(o) {
   }
   return alpine.get(o.type);
 }
+// A skier can drift after nearby landmarks have chosen their lanes.
+// Leave room for the extended ski pole on the leaning poses.
+function moveSkier(skier, dt) {
+  const tx = skier.x + Math.sin(world / 200 + skier.z) * dt * 25;
+  for (const o of objects) {
+    if (o.type !== 'tower' && o.type !== 'sign') continue;
+    const dz = o.z - skier.z;
+    if (dz < -70 || dz > (o.type === 'tower' ? 170 : 100)) continue;
+    const distance = Math.abs(tx - o.x);
+    if (distance < (o.type === 'tower' ? 52 : 78) && distance < Math.abs(skier.x - o.x)) return;
+  }
+  skier.x = tx;
+}
+
 function update(dt) {
   rideTime += dt;
   respite = Math.max(0, respite - dt);
@@ -350,7 +430,7 @@ function update(dt) {
   placeTowers();
   for (let o of objects) {
     if (o.eaten) continue;
-    if (o.type === 'skier') o.x += Math.sin(world / 200 + o.z) * dt * 25;
+    if (o.type === 'skier') moveSkier(o, dt);
     if (o.used) continue;
     if (o.type === 'ramp' || o.type === 'ring') {
       if (Math.abs(o.z - world) >= Math.max(14, speed * dt + 5) || Math.abs(o.x - x) >= 55) continue;
@@ -478,18 +558,22 @@ function obj(o) {
       break;
     }
     case 'sign':
+    case 'tower':
+    case 'skier': {
+      const image = obstacleArt(o);
+      if (!image) break;
+      if (o.type === 'tower') oval(5, 2, 23, 7, '#799aae99');
+      else if (o.type === 'skier') oval(4, 4, 19, 6, '#8fb5cc77');
+      else oval(0, 0, 112 * 0.37, 8, '#7398b655');
+      g.drawImage(image, ...contactRects[o.type]);
+      break;
+    }
     case 'groomer': {
       const image = obstacleArt(o);
       if (!image) break;
-      const size = o.type === 'sign' ? 112 : 100;
+      const size = 100;
       oval(0, 0, size * 0.37, 8, '#7398b655');
       g.drawImage(image, -size / 2, -size * 0.89, size, size);
-      break;
-    }
-    case 'tower': {
-      const tower = obstacleArt(o);
-      oval(5, 2, 23, 7, '#799aae99');
-      if (tower) g.drawImage(tower, -80, -157, 160, 160);
       break;
     }
     case 'tree': {
@@ -599,17 +683,11 @@ function obj(o) {
       }
       line(-32, 5, 32, 5, '#e78943', 5);
       break;
-    case 'skier': {
-      const image = obstacleArt(o);
-      oval(4, 4, 19, 6, '#8fb5cc77');
-      if (image) g.drawImage(image, -39, -53, 78, 78);
-      break;
-    }
   }
   g.restore();
 }
 // Cable and both roller assemblies share one world-space line. Only
-// the padded bases belong to the collision list.
+// the mast and padded base belong to the collision list.
 const cableSlope = -0.282,
   towerHeight = 137,
   crossingInterval = 1830;
@@ -620,7 +698,7 @@ function towerPosition(z, side) {
     const dx = side * width(z) * fraction;
     const base = z + cableSlope * dx;
     const tx = center(z) + dx;
-    if (objects.some((o) => Math.abs(o.z - base) < 140 && Math.abs(o.x - tx) < 95)) continue;
+    if (objects.some((o) => Math.abs(o.z - base) < 170 && Math.abs(o.x - tx) < 95)) continue;
     return { type: 'tower', x: tx, z: base, used: false };
   }
 }
