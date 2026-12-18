@@ -33,3 +33,6 @@ User supplied character references: Adam is the man holding beer, backward light
 
 ## V0.12
 Prevent gameplay zoom, faster downhill speeds, snow motion cues, recognizable backward brown/gold Padres-inspired SD cap. Preserve drag steering and relative chase balance. Account for low frame rate with bounded simulation substeps.
+
+## V0.13
+Creepy puppet-inspired baby, green puffer palette, riskier late tricks and tighter landing tolerance. Procedural art interim; illustrated sprite integration pending. Syntax checked; Android testing pending.
