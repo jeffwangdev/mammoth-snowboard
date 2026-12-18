@@ -1,5 +1,11 @@
 # Changelog
 
+## V0.31 — Park flow
+
+- Removed overhead park signs and jump flags; downhill chevrons and the feature silhouettes remain.
+- Rails and boxes score as you ride. Hop off and land a spin or flip for a 150-point combo bonus, on top of the normal trick points.
+- Gold rings sit near the high point of each jump. The pickup window now matches the visible ring.
+
 ## V0.30 — Terrain park laps
 
 - Trails are about a quarter wider, with open bypass lanes around park features.

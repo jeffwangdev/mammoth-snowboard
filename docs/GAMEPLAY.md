@@ -54,6 +54,6 @@ A missing obstacle sprite cannot cause a crash. Rocks are drawn directly. At 20 
 
 ## Terrain park
 
-The run opens with a small center jump. Further down, park slots alternate with hazards. Ride through a labeled small, medium, or big ramp to launch automatically; the size controls airtime. Golden rings add points on a clean landing. Line up with the entry wedge to ride a rail or fun box automatically. A complete grind awards 450 or 250 points respectively; tapping early hops off without the grind bonus. Features leave space to bypass and stay clear of the McCoy fork and finish.
+The run opens with a small center jump. Further down, park slots alternate with hazards. Ride through a small, medium, or big ramp to launch automatically; the size controls airtime. Golden rings are placed near the peak of each launch arc and add points on a clean landing. Line up with the entry wedge to ride a rail or fun box automatically. A full grind awards 450 or 250 points respectively, and hopping off early keeps points already earned. Hop off after riding a quarter of the deck (or within 0.24 seconds after the end) and land a spin or flip for a 150-point combo bonus. Features leave space to bypass and stay clear of the McCoy fork and finish.
 
 Touch: drag to carve and tap the hill or steering strip to ollie. Swipe in air to spin or flip. Keyboard: arrows to steer or spin in air, Space to jump, Z/X to flip, Escape to pause.

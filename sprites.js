@@ -185,7 +185,7 @@ function crashSlide() {
 }
 
 function riderY() {
-  return P + crashSlide() - air * 0.72 - (grinding ? parkRails[grinding.kind].lift : 0);
+  return P + crashSlide() - air * airScale - (grinding ? parkRails[grinding.kind].lift : 0);
 }
 
 function crashLift(t) {
