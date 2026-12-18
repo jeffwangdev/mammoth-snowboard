@@ -1,3 +1,8 @@
+// Keep the supplied hat, face and beer hand intact through both turns.
+const riderImage = new Image();
+riderImage.src = new URL('assets/directional/torso.png',document.currentScript.src || document.baseURI);
+const riderReady = riderImage.decode().then(()=>true,()=>false);
+
 // Grounded Adam. Local origin is the board center. Positive edge turns right.
 // The same rig draws the game and exports the five reference directions.
 function drawRider(ctx, x, y, edge, time, tuck=0) {
@@ -71,15 +76,25 @@ function drawRider(ctx, x, y, edge, time, tuck=0) {
     tube(elbow,glove,green,9);
     oval(glove,6,5,'#34343c');
   }
-  arm(-1);
+  const illustrated = riderImage.complete && riderImage.naturalWidth > 0;
+  if (!illustrated) arm(-1);
   for (const s of [-1,1]) {
     const foot=project(1,s*16,5);
     const knee=p(7+lean*5+tuck*5,s*14,15-drop*.4);
-    tube(hip,knee,'#516a80',12);
-    tube(knee,foot,'#698198',10);
+    tube(hip,knee,'#627fa0',13);
+    tube(knee,foot,'#6986a7',11);
     oval(foot,10,5,'#383737',1.8,-turn*.65);
     oval(foot,6,3,'#565047',1,-turn*.65);
     for (const k of [-2,1]) line([foot[0]+k-1,foot[1]-3],[foot[0]+k+1,foot[1]],'#d6cbb3',1);
+  }
+  if (illustrated) {
+    ctx.translate(...hip);
+    ctx.rotate(e*.47);
+    oval([0,-3],15,7,"#345121",1.6);
+    ctx.scale(.68,.68-tuck*.065);
+    ctx.drawImage(riderImage,-70,-88);
+    ctx.restore();
+    return;
   }
   tube(hip,shoulder,'#2b4938',23);
   for (let i=0;i<4;i++) {

@@ -7,3 +7,6 @@ The extracted PNGs and manifest preserve the supplied drafts. For the corrected 
 
 ## V0.15 directional review
 See [the asset requirements](directional/README.md) and [touch preview](directional/preview.html). The procedural rig replaces ride and carve playback. The physics variable edge already smooths reversals and release. Use it directly and settle the final 1.2% to neutral. Time drives knee motion only. The original jump frames remain as a fallback when the rig is unavailable.
+
+## V0.15.1
+Run `python3 assets/directional/export.py` from the root to regenerate the upper-body layer, contact sheet, atlas and offline ZIP. The torso outline samples the first neutral panel of the uploaded sheet. Its original feet and board are excluded. The runtime loads only torso.png for this layer and retains the vector fallback. Spins, flips and wipeouts still use their V0.14 illustrations.

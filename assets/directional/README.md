@@ -1,10 +1,10 @@
 # V0.15 Adam direction package
 
-Open preview.html in Chrome. Drag from the middle, hold, reverse and release. The preview uses a wider gesture range for inspection. The game still uses 44 CSS pixels. Contact sheet columns run left to right, time runs down. The transparent atlas and contact sheet are review exports of the procedural artwork in directional.js. The game draws continuous angles directly to avoid blending duplicate faces or boards.
+Open preview.html in Chrome. Drag from the middle, hold, reverse and release. The preview uses a wider gesture range for inspection. The game still uses 44 CSS pixels. Contact sheet columns run left to right, time runs down. The transparent atlas and contact sheet are review exports of the illustrated rider and projected board in directional.js. The game draws continuous angles directly to avoid blending duplicate faces or boards.
 
 ## Artwork requirements
 
-The V0.14 ride loop shows a broadside board even when steering is released. Both turn loops lack a distinct light edge, a common binding pivot and matching neutral transitions. All five replacement directions below have six procedural frames. No additional files are needed for this version to run. These designs still need visual approval on Android.
+The V0.14 ride loop shows a broadside board even when steering is released. Both turn loops lack a distinct light edge, a common binding pivot and matching neutral transitions. All five replacement directions below have six frames built from the uploaded straight-downhill upper body and articulated legs. No additional files are needed for this version to run. These designs still need visual approval on Android.
 
 | Column | Board heading before projection | Pose |
 | --- | --- | --- |

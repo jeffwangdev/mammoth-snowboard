@@ -1,4 +1,7 @@
 # Changelog
+## V0.15.1
+Use the uploaded illustration for riding and plain jumps. Keep the board and boots aligned with the turn. Preserve the original trick clips and vector fallback.
+
 ## V0.15 — Directional rider
 Adam wears a shaded green puffer, stitched boots and an SD cap with gold detailing. Adam now rides straight downhill on release and leans continuously with the simulated edge. Plain jumps tuck and land on the same board axis. Includes a five-direction review atlas and touch preview. Existing trick, wipeout and chase clips remain in use.
 
