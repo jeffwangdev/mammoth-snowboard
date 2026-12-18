@@ -36,3 +36,6 @@ Prevent gameplay zoom, faster downhill speeds, snow motion cues, recognizable ba
 
 ## V0.13
 Creepy puppet-inspired baby, green puffer palette, riskier late tricks and tighter landing tolerance. Procedural art interim; illustrated sprite integration pending. Syntax checked; Android testing pending.
+
+## V0.14
+Sprite playback and crop corrections live in sprites.js. Keep procedural rendering available during loading and on asset errors. Mobile Chromium emulation tested. Physical Android playtesting pending.

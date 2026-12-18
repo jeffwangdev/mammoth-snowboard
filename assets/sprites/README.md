@@ -1,0 +1,1 @@
+Draft crops from approved artwork. 192x192 transparent frames, anchor (96,170). Inspect crop boundaries and alignment before integration. Frame counts follow visible art, not labels. Frontflip can reverse backflip sequence as a provisional approximation. Keep procedural fallback.

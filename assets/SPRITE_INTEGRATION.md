@@ -1,3 +1,6 @@
 # Approved sprite artwork
 
 Upload and extract mammoth-sprite-pack.zip into assets/sprites/ (adam/, babyzilla/, manifest.json). Draft crops: inspect for clipped limbs, adjacent frame contamination and alignment before use. 192x192 frames, nominal anchor (96,170), 10 fps. Adam sequences: ride, carve_left, carve_right, jump, spin, backflip, crash (8 each), recovery (7). Babyzilla run (7), lunge (4), catch (4). Frontflip may reverse backflip provisionally. Preload images, use elapsed time for loops and trick progress for one-shot sequences. Avoid double rotation on baked spin/flip frames. Keep procedural fallback on load errors. Preserve V0.13 physics, controls and chase. Test startup, missing assets, animation transitions, Android performance. Binary assets not yet uploaded; this file is the handoff only.
+
+## V0.14 integration
+The extracted PNGs and manifest preserve the supplied drafts. For the corrected in-game images, see the source windows, anchors and frame selection in `sprites.js`. The last two running poses have cut-off plumes. Jump, spin and crash skip damaged poses. Both flips rotate upright tuck poses around the rider's center because the middle backflip images have overlapping bodies. Catch frames 2 and 3 include Adam. A missing required PNG falls back per sequence.

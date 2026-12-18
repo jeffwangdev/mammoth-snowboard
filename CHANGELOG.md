@@ -1,4 +1,7 @@
 # Changelog
+## V0.14
+Preload and cache Adam and Babyzilla sprites with aligned crops and procedural fallbacks. Tie riding, carving, air tricks, wipeouts and recovery to gameplay. Babyzilla runs and lunges as the gap closes, then catches Adam before results appear. The simulation stops at the V0.13 catch threshold.
+
 ## V0.12
 Disable accidental zoom; green/blue max speed +40%, other routes +25%; fixed-step catch-up for slower frame rates; moving snow texture, slightly increased obstacle spacing; brown backward SD cap. Mocked startup and all-trail render smoke checks passed.
 ## V0.11

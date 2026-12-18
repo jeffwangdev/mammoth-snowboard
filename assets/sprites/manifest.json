@@ -1,0 +1,183 @@
+{
+  "adam": {
+    "ride": {
+      "frames": [
+        "adam/ride_00.png",
+        "adam/ride_01.png",
+        "adam/ride_02.png",
+        "adam/ride_03.png",
+        "adam/ride_04.png",
+        "adam/ride_05.png",
+        "adam/ride_06.png",
+        "adam/ride_07.png"
+      ],
+      "fps": 10,
+      "anchor": [
+        96,
+        170
+      ]
+    },
+    "carve_left": {
+      "frames": [
+        "adam/carve_left_00.png",
+        "adam/carve_left_01.png",
+        "adam/carve_left_02.png",
+        "adam/carve_left_03.png",
+        "adam/carve_left_04.png",
+        "adam/carve_left_05.png",
+        "adam/carve_left_06.png",
+        "adam/carve_left_07.png"
+      ],
+      "fps": 10,
+      "anchor": [
+        96,
+        170
+      ]
+    },
+    "carve_right": {
+      "frames": [
+        "adam/carve_right_00.png",
+        "adam/carve_right_01.png",
+        "adam/carve_right_02.png",
+        "adam/carve_right_03.png",
+        "adam/carve_right_04.png",
+        "adam/carve_right_05.png",
+        "adam/carve_right_06.png",
+        "adam/carve_right_07.png"
+      ],
+      "fps": 10,
+      "anchor": [
+        96,
+        170
+      ]
+    },
+    "jump": {
+      "frames": [
+        "adam/jump_00.png",
+        "adam/jump_01.png",
+        "adam/jump_02.png",
+        "adam/jump_03.png",
+        "adam/jump_04.png",
+        "adam/jump_05.png",
+        "adam/jump_06.png",
+        "adam/jump_07.png"
+      ],
+      "fps": 10,
+      "anchor": [
+        96,
+        170
+      ]
+    },
+    "spin": {
+      "frames": [
+        "adam/spin_00.png",
+        "adam/spin_01.png",
+        "adam/spin_02.png",
+        "adam/spin_03.png",
+        "adam/spin_04.png",
+        "adam/spin_05.png",
+        "adam/spin_06.png",
+        "adam/spin_07.png"
+      ],
+      "fps": 10,
+      "anchor": [
+        96,
+        170
+      ]
+    },
+    "backflip": {
+      "frames": [
+        "adam/backflip_00.png",
+        "adam/backflip_01.png",
+        "adam/backflip_02.png",
+        "adam/backflip_03.png",
+        "adam/backflip_04.png",
+        "adam/backflip_05.png",
+        "adam/backflip_06.png",
+        "adam/backflip_07.png"
+      ],
+      "fps": 10,
+      "anchor": [
+        96,
+        170
+      ]
+    },
+    "crash": {
+      "frames": [
+        "adam/crash_00.png",
+        "adam/crash_01.png",
+        "adam/crash_02.png",
+        "adam/crash_03.png",
+        "adam/crash_04.png",
+        "adam/crash_05.png",
+        "adam/crash_06.png",
+        "adam/crash_07.png"
+      ],
+      "fps": 10,
+      "anchor": [
+        96,
+        170
+      ]
+    },
+    "recovery": {
+      "frames": [
+        "adam/recovery_00.png",
+        "adam/recovery_01.png",
+        "adam/recovery_02.png",
+        "adam/recovery_03.png",
+        "adam/recovery_04.png",
+        "adam/recovery_05.png",
+        "adam/recovery_06.png"
+      ],
+      "fps": 10,
+      "anchor": [
+        96,
+        170
+      ]
+    }
+  },
+  "babyzilla": {
+    "run": {
+      "frames": [
+        "babyzilla/run_00.png",
+        "babyzilla/run_01.png",
+        "babyzilla/run_02.png",
+        "babyzilla/run_03.png",
+        "babyzilla/run_04.png",
+        "babyzilla/run_05.png",
+        "babyzilla/run_06.png"
+      ],
+      "fps": 10,
+      "anchor": [
+        96,
+        170
+      ]
+    },
+    "lunge": {
+      "frames": [
+        "babyzilla/lunge_00.png",
+        "babyzilla/lunge_01.png",
+        "babyzilla/lunge_02.png",
+        "babyzilla/lunge_03.png"
+      ],
+      "fps": 10,
+      "anchor": [
+        96,
+        170
+      ]
+    },
+    "catch": {
+      "frames": [
+        "babyzilla/catch_00.png",
+        "babyzilla/catch_01.png",
+        "babyzilla/catch_02.png",
+        "babyzilla/catch_03.png"
+      ],
+      "fps": 10,
+      "anchor": [
+        96,
+        170
+      ]
+    }
+  }
+}
