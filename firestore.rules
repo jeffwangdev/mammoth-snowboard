@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function bounded(n, max) {
+      return n is int && n >= 0 && n <= max;
+    }
+    function validRun(d) {
+      return d.keys().hasOnly([
+          'board', 'name', 'outcome', 'score', 'distanceM', 'timeMs', 'topMph', 'landings',
+          'rings', 'wipeouts', 'skierMeals', 'mammothMeals', 'finishedAtMs', 'submittedAt',
+          'version', 'ruleset'
+        ])
+        && d.board in [
+          'discovery-express-11', 'broadway-express-1', 'stump-alley-express-2',
+          'canyon-express-16', 'eagle-express-15', 'upper-panorama-gondola',
+          'upper-panorama-gondola-base', 'holiday', 'st-anton', 'upper-road-runner',
+          'dragons-tail', 'cornice-bowl-saddle-bowl-mccoy-stump-alley',
+          'cornice-bowl-saddle-bowl-mccoy-stump-alley-base', 'climax-christmas-bowl-mccoy-stump-alley',
+          'climax-christmas-bowl-mccoy-stump-alley-base', 'center-bowl-mccoy-stump-alley',
+          'center-bowl-mccoy-stump-alley-base', 'upper-road-runner-lower-road-runner-lower-road-runner-green',
+          'follow-me-hully-gully', 'lupin', 'little-bird', 'sesame-street-west',
+          'broadway', 'stump-alley', 'endless-freeride'
+        ]
+        && d.name is string && d.name.matches('^[A-Za-z0-9][A-Za-z0-9 _]{0,15}$')
+        && d.outcome in ['caught', 'escaped', 'ended']
+        && d.version == '0.21' && d.ruleset == 1
+        && d.submittedAt == request.time && bounded(d.finishedAtMs, 9999999999999)
+        && bounded(d.score, 100000000) && bounded(d.distanceM, 10000000)
+        && bounded(d.timeMs, 86400000) && bounded(d.topMph, 200)
+        && bounded(d.landings, 100000) && bounded(d.rings, 100000)
+        && bounded(d.wipeouts, 100000) && bounded(d.skierMeals, 100000)
+        && bounded(d.mammothMeals, 100000);
+    }
+
+    match /players/{uid} {
+      // One new run per second per UID. Both writes must commit together.
+      function newRun(id) {
+        let run = /databases/$(database)/documents/players/$(uid)/runs/$(id);
+        return id.matches('^[0-9a-f]{32}$') && !exists(run)
+          && getAfter(run).data.submittedAt == request.time;
+      }
+      allow create, update: if owner(uid)
+        && request.resource.data.keys().hasOnly(['lastRun', 'submittedAt'])
+        && request.resource.data.submittedAt == request.time
+        && (resource == null || request.time >= resource.data.submittedAt + duration.value(1, 's'))
+        && newRun(request.resource.data.lastRun);
+
+      match /runs/{id} {
+        allow read: if owner(uid);
+        allow create: if owner(uid) && validRun(request.resource.data)
+          && getAfter(/databases/$(database)/documents/players/$(uid)).data.lastRun == id;
+      }
+    }
+
+    match /boards/{board}/scores/{uid} {
+      function fromRun(d) {
+        let run = getAfter(/databases/$(database)/documents/players/$(uid)/runs/$(d.runId)).data;
+        return d.keys().hasOnly(['runId', 'name', 'score', 'outcome'])
+          && run.submittedAt == request.time && run.board == board
+          && run.score == d.score && run.name == d.name && run.outcome == d.outcome;
+      }
+      allow get: if owner(uid);
+      allow list: if request.auth != null && request.query.limit <= 10;
+      allow create, update: if owner(uid)
+        && (resource == null || request.resource.data.score > resource.data.score)
+        && fromRun(request.resource.data);
+    }
+  }
+}

@@ -7,16 +7,19 @@
       content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
     />
     <title>Adam's Dadchlelor Party Escape</title>
-    <link rel="stylesheet" href="style.css?v=20" />
+    <link rel="stylesheet" href="style.css?v=21" />
     <meta name="theme-color" content="#173d50" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="manifest.webmanifest" />
   </head>
   <body>
     <main>
-      <header><b>Adam's Dadchlelor Party Escape</b><small>MAMMOTH · V0.20</small></header>
+      <header><b>Adam's Dadchlelor Party Escape</b><small>MAMMOTH · V0.21</small></header>
       <section id="menu">
-        <h1>Mammoth Mountain</h1>
+        <div class="menuTitle">
+          <h1>Mammoth Mountain</h1>
+          <button id="menuScores">Scores</button>
+        </div>
         <div id="instructions">Tap a lift to choose your run.</div>
         <div class="resort">
           <div id="mountainMap" role="group" aria-label="Mammoth lift summits">
@@ -110,20 +113,50 @@
           </div>
           <dl id="resultStats"></dl>
           <div class="actions">
-            <button id="retry">Ride again</button><button id="back">Choose run</button>
+            <button id="retry">Ride again</button>
+            <button id="runScores">Scores</button>
+            <button id="back">Choose run</button>
           </div>
         </div>
       </section>
     </main>
-    <script src="trails.js?v=20"></script>
-    <script src="terrain/routes.js?v=20"></script>
-    <script src="terrain/play.js?v=20"></script>
-    <script src="chase.js?v=20"></script>
-    <script src="results.js?v=20"></script>
-    <script src="assets/alpine/backups.js?v=20"></script>
-    <script src="directional.js?v=20"></script>
-    <script src="sprites.js?v=20"></script>
-    <script src="terrain/lifts.js?v=20"></script>
-    <script src="game.js?v=20"></script>
+    <dialog id="leaderboard" aria-labelledby="boardTitle">
+      <div class="boardHead">
+        <h2 id="boardTitle">Leaderboard</h2>
+        <button id="closeBoard" aria-label="Close leaderboard">Close</button>
+      </div>
+      <label for="boardRoute">Run</label>
+      <select id="boardRoute"></select>
+      <div class="boardHead">
+        <strong id="boardBest"></strong>
+        <button id="refreshBoard">Refresh</button>
+      </div>
+      <p id="boardStatus" role="status"></p>
+      <ol id="topScores"></ol>
+      <form id="nameForm">
+        <label for="riderName">Rider nickname</label>
+        <div class="boardHead">
+          <input id="riderName" required maxlength="16" autocomplete="off" pattern="[A-Za-z0-9][A-Za-z0-9 _]{0,15}"
+            title="Start with a letter or number. Use letters, numbers, spaces or underscores." />
+          <button>Save</button>
+        </div>
+        <small id="nameNote" role="status"></small>
+      </form>
+      <h3>Recent runs on this device</h3>
+      <div id="recentRuns"></div>
+    </dialog>
+    <script src="trails.js?v=21"></script>
+    <script src="terrain/routes.js?v=21"></script>
+    <script src="terrain/play.js?v=21"></script>
+    <script src="chase.js?v=21"></script>
+    <script src="results.js?v=21"></script>
+    <script src="assets/alpine/backups.js?v=21"></script>
+    <script src="directional.js?v=21"></script>
+    <script src="sprites.js?v=21"></script>
+    <script src="terrain/lifts.js?v=21"></script>
+    <script src="firebase-config.js?v=21"></script>
+    <script src="firestore.js?v=21"></script>
+    <script src="game.js?v=21"></script>
+    <script src="leaderboard.js?v=21"></script>
   </body>
 </html>

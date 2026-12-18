@@ -238,7 +238,9 @@ function finish(complete) {
   document.body.classList.remove('playing');
   $('play').hidden = true;
   $('results').hidden = false;
-  showRecap(complete, old);
+  const run = snapshotRun(complete);
+  showRecap(run, old);
+  leaderboard.save(key, run);
 }
 // Half-width and depth at the snow contact point, in world pixels.
 // Even the narrowest contact zone spans more than one 20 ms physics step.

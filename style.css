@@ -904,3 +904,122 @@ summary {
     clip-path: polygon(0 88.33%, 100% 8.33%, 100% 15%, 0 95%);
   }
 }
+
+/* Scores stay outside the play controls. */
+.menuTitle, .boardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+#menu .menuTitle h1 {
+  font-size: min(6.2vw, 1.8rem);
+  padding-right: 0;
+}
+.menuTitle {
+  margin: 0 0.4rem 0.3rem 0;
+}
+.riding #menuScores {
+  display: none;
+}
+#menuScores, #leaderboard button {
+  min-height: 2.65rem;
+  padding: 0.4rem 0.75rem;
+}
+#menuScores, #runScores {
+  background: #d5f3f5;
+}
+#runScores {
+  flex: 0.72;
+}
+@media (max-width: 470px) {
+  .actions {
+    gap: 0.375rem;
+  }
+  .actions button {
+    font-size: min(4.1vw, 1.125rem);
+  }
+}
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 530px) {
+  #menuScores {
+    position: absolute;
+    right: 0.75rem;
+    top: calc(0.25rem + env(safe-area-inset-top));
+  }
+  .menuTitle {
+    margin: 0;
+  }
+}
+#leaderboard {
+  width: min(94vw, 30rem);
+  max-width: 96vw;
+  max-height: 90dvh;
+  padding: 0 1rem 1.25rem;
+  background: #f8fcff;
+  color: #173d50;
+  border: 2px solid #103548;
+  border-radius: 1.125rem;
+  overscroll-behavior: contain;
+}
+#leaderboard::backdrop {
+  background: #103548aa;
+}
+#leaderboard > .boardHead:first-child {
+  position: sticky;
+  top: 0;
+  margin: 0 -1rem 0.875rem;
+  padding: 0.75rem;
+  color: white;
+  background: #103548;
+  z-index: 1;
+}
+#leaderboard h2 {
+  font-size: 1.375rem;
+  margin: 0;
+}
+#leaderboard label {
+  font-weight: 700;
+}
+#leaderboard select, #leaderboard input {
+  font: inherit;
+  background: white;
+  color: inherit;
+  border: 1px solid #6892a5;
+  border-radius: 0.5rem;
+  padding: 0.625rem;
+  margin-block: 0.4rem;
+  width: 100%;
+  min-width: 0;
+}
+#leaderboard small {
+  display: block;
+  color: #48677b;
+}
+#boardStatus {
+  margin: 0.625rem 0;
+}
+#topScores {
+  padding-left: 1.75rem;
+  font-weight: 700;
+}
+#topScores li, #recentRuns details {
+  border-top: 1px solid #c8dce5;
+  padding: 0.5rem 0;
+  overflow-wrap: anywhere;
+}
+#topScores strong {
+  float: right;
+  font-variant-numeric: tabular-nums;
+  color: #12605d;
+}
+#topScores li:first-child::marker {
+  color: #a05500;
+}
+#nameForm {
+  background: #dcebf2;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+}
+#nameForm button {
+  background: #ffca43;
+}

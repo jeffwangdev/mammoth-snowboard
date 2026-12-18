@@ -1,8 +1,12 @@
 # Adam's Dadchlelor Party Escape
 
-Mobile-first snowboard arcade game. Open index.html or serve the directory with a static server. No runtime dependencies or build step. [Play on GitHub Pages](https://tylerhoffman39.github.io/mammoth-snowboard/).
+Mobile-first snowboard arcade game. Open index.html or serve the directory with a static server. Local play needs no dependencies or build step. [Play on GitHub Pages](https://jeffwangdev.github.io/mammoth-snowboard/).
 
 Drag and hold to carve, release to straighten and tap to jump. Swipe horizontally for spins or vertically for flips. Evade Babyzilla, especially after a wipeout. Skier and mammoth meals appear in the recap.
+
+## Scores
+
+Open **Scores** from the map or results. Pick a route and expand a recent run for its eight stats. The game saves each finish on this device. With [Firebase configured](docs/FIREBASE.md), it also shares each rider’s best score per route. Choose a nickname before riding. Players need no email or password.
 
 ## Terrain
 

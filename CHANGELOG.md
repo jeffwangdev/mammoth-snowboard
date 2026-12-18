@@ -1,4 +1,8 @@
 # Changelog
+## V0.21 — Run history and optional shared leaderboard
+
+Open Scores on the map or recap to see recent runs and all eight stats. Each finish has its own record. Existing personal bests stay intact. When Firebase is configured, anonymous riders can share their best score on each of 25 boards. Offline submissions retry on reconnect. This release defaults to local play.
+
 ## V0.20 — Full-width portrait screens, backside turns and Babyzilla bites
 Portrait menus and results scale to the available width, including phones that report desktop-sized viewports. Adam shows his back on right carves. Babyzilla winds up, lunges, snaps her jaws and recoils with a red comic blood spray. The catch animation also has a longer impact beat. Steering, pursuit, meal eligibility and scoring stay the same.
 

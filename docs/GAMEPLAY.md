@@ -1,6 +1,6 @@
 # Gameplay quick reference
 
-V0.20 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
+V0.21 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
 
 | Area | Source | Behavior |
 | --- | --- | --- |
@@ -9,7 +9,8 @@ V0.20 runs as classic scripts in the order listed at the end of index.html. Edit
 | Run | game.js | Menu → lift → play → catch or finish → results. Pause and retry retain the selected route. Touch movement accumulates over 44 CSS pixels per direction. Release straightens. A ground tap jumps. In air, swipe sideways to spin or vertically to flip. Physics steps are capped at 20 ms. |
 | Chase | chase.js | Starts at 45% of finite distance or 900 m in endless. Isolated crashes get recovery protection. Repeated falls are dangerous. Babyzilla can eat passed skiers and mammoths. |
 | Artwork | directional.js, sprites.js | Signed edge selects the ride pose. Right carves show the back of the jacket. Physics drives air tricks and recovery. Approved PNGs live under assets. See [sprite notes](../assets/SPRITE_INTEGRATION.md). |
-| Finish | game.js, results.js | Scores persist locally under `mammoth-v08-records`. The base finish uses a separate ` / Base` suffix. The recap shows eight stats. |
+| Finish | game.js, results.js | Scores persist locally under `mammoth-v08-records`. The base finish uses a separate ` / Base` suffix. The recap and run history share one snapshot of all eight stats. |
+| Scores | leaderboard.js, firestore.js | Scores shows recent local runs and an optional top ten per route. See [Firebase setup and ranking](FIREBASE.md). |
 
 ## Phone layout and bite timing
 

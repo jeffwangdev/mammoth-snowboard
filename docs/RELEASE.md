@@ -10,6 +10,8 @@ git diff --check
 
 The browser suite serves an ephemeral localhost site. It exercises art loading, ten pins, the lift animation, skip, reduced motion, pause, retry and score storage. It checks portrait layouts from 320 × 568 through 430 × 932 and landscape at 667 × 375 and 844 × 390. Wide portrait checks at 591 × 1096, 768 × 1024 and 980 × 1840 cover the map width, recap size and action buttons. tests/gameplay.js runs inside that browser. It isolates steering from random hazards to test mapped completion, all four station choices, collision bounds, jump clearance, all seven directional sprites, chase recovery and both bite sequences.
 
+The smoke test forces local mode even when a project is configured. For shared ranking, offline retry and access checks, run the [Firebase integration test](FIREBASE.md#local-integration-test).
+
 ## Phone checks
 
 1. Start at Chair 23. Verify the map and ride button are easy to tap. Check dragging, reversing, releasing and jumping.
@@ -19,4 +21,4 @@ The browser suite serves an ephemeral localhost site. It exercises art loading, 
 
 ## GitHub Pages
 
-Update the visible version and CSS/JS query strings in index.html, the changelog and affected topic notes. Inspect the diff and remote main for other work. Commit only intended files. Push the tested commit to main with a fast-forward update. Verify the remote SHA and the successful Pages deployment for that SHA in GitHub Actions. Use the [published game](https://tylerhoffman39.github.io/mammoth-snowboard/) with the current version query when sharing a test link.
+Update the visible version and CSS/JS query strings in index.html, the changelog and affected topic notes. Inspect the diff and remote main for other work. Commit only intended files. Push the tested commit to main with a fast-forward update. Verify the remote SHA and the successful Pages deployment for that SHA in GitHub Actions. Use the [published game](https://jeffwangdev.github.io/mammoth-snowboard/) with the current version query when sharing a test link.

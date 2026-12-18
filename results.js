@@ -1,10 +1,40 @@
 'use strict';
 let countFrame;
-function showRecap(complete, previous) {
-  const total = Math.floor(score);
+function snapshotRun(complete) {
+  return {
+    outcome: caught ? 'caught' : complete ? 'escaped' : 'ended',
+    score: Math.floor(score),
+    distanceM: Math.round(Math.min(r.len, d)),
+    timeMs: Math.floor(rideTime * 1000),
+    topMph: Math.round(topSpeed * 0.16),
+    landings,
+    rings,
+    wipeouts: crashes,
+    skierMeals,
+    mammothMeals,
+  };
+}
+
+function recapStats(run) {
+  const seconds = Math.floor(run.timeMs / 1000);
+  return [
+    ['Distance', run.distanceM.toLocaleString() + ' m'],
+    ['Run time', Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')],
+    ['Top speed', run.topMph + ' mph'],
+    ['Clean landings', run.landings],
+    ['Rings', run.rings],
+    ['Wipeouts', run.wipeouts],
+    ['Skiers eaten', run.skierMeals],
+    ['Mammoths eaten', run.mammothMeals],
+  ];
+}
+
+function showRecap(run, previous) {
+  const complete = run.outcome === 'escaped';
+  const total = run.score;
   const record = total > previous;
   const result = $('results');
-  result.dataset.outcome = caught ? 'caught' : complete ? 'escaped' : 'ended';
+  result.dataset.outcome = run.outcome;
   $('resultTitle').textContent = caught
     ? 'Babyzilla caught you!'
     : complete
@@ -26,17 +56,7 @@ function showRecap(complete, previous) {
     : complete
       ? 'assets/alpine/trumpet.png'
       : 'assets/alpine/air.png';
-  const seconds = Math.floor(rideTime);
-  const stats = [
-    ['Distance', Math.min(Math.round(r.len), Math.round(d)).toLocaleString() + ' m'],
-    ['Run time', Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')],
-    ['Top speed', Math.round(topSpeed * 0.16) + ' mph'],
-    ['Clean landings', landings],
-    ['Rings', rings],
-    ['Wipeouts', crashes],
-    ['Skiers eaten', skierMeals],
-    ['Mammoths eaten', mammothMeals],
-  ];
+  const stats = recapStats(run);
   $('resultStats').replaceChildren();
   for (const [label, value] of stats) {
     const tile = document.createElement('div');
