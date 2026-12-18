@@ -3,6 +3,7 @@
 // Source windows exclude neighboring artwork. Coordinates are in the pack's
 // 192px space. Register each pose at the board or feet, not the padded bounds.
 const clips = {
+  ride:        [1, 90, 168],
   jump:        [8, 96, 165],
   spin:        [8, 89, 161, 0, 165],
   backflip:    [8, 95, 166],
@@ -22,18 +23,6 @@ const babyFace = new Image();
 babyFace.src = 'assets/sprites/babyzilla/young.png';
 const faceReady = babyFace.decode().then(()=>true,()=>false);
 
-function lineSleeve(ctx,x,y,endX,endY) {
-  ctx.beginPath();
-  ctx.moveTo(x,y);
-  ctx.lineTo(endX,endY);
-  ctx.strokeStyle='#201822';
-  ctx.lineWidth=11;
-  ctx.stroke();
-  ctx.strokeStyle='#c43229';
-  ctx.lineWidth=8;
-  ctx.stroke();
-}
-
 function fitBabyFace(ctx, image, name, i) {
   const [x,y] = babyHeads[name][i];
   const size = name==='run' ? 74 : 82;
@@ -43,7 +32,7 @@ function fitBabyFace(ctx, image, name, i) {
   ctx.clearRect(x+18,y+14,21,13);
   if (name==='lunge' && i>=2) {
     const reach = i===2 ? 141 : 152;
-    lineSleeve(ctx,x+18,y+27,reach,y+21);
+    ctx.drawImage(image,x+16,y+16,21,16,x+16,y+16,21,16);
     ctx.drawImage(image,reach-2,y+8,22,23,reach-2,y+8,22,23);
   }
   ctx.translate(x,y);
@@ -128,8 +117,7 @@ function riderPose() {
     }
     const phase=clamp((launchSpeed-az)/(2*launchSpeed),0,1);
     if (typeof drawRider === "function") {
-      drawRider(g,px,py,edge,rideTime,Math.sin(Math.PI*phase));
-      return true;
+      if (drawRider(g,px,py,edge,rideTime,Math.sin(Math.PI*phase))) return true;
     }
     // Use intact takeoff and landing poses in place of flat-cut heads.
     return paintPose('jump',phase<.12?0:phase<.85?1:7,px,py,1.15,-.38*Math.sin(Math.PI*phase));
@@ -143,8 +131,7 @@ function riderPose() {
     return paintPose('recovery',Math.min(6,Math.floor((elapsed-.65)*7/.65)),px,py,1.05);
   }
   if (typeof drawRider !== "function") return false;
-  drawRider(g,px,py,edge,rideTime);
-  return true;
+  return drawRider(g,px,py,edge,rideTime);
 }
 
 function pursuerPose() {

@@ -1,4 +1,7 @@
 # Changelog
+## V0.16.1 — Illustrated turns and resort scenery
+Seven illustrated riding directions turn Adam’s face with his board. Added an airborne tuck, three skier poses, a woolly mammoth, trail sign, moving gondola, lodge, snowcat and illustrated fir. The new landmarks are decorative. The trail layout and finish rules remain unchanged.
+
 ## V0.16 — Animation preview
 Adam turns his shoulders, head and arms with the board. Babyzilla has a younger face across the chase and catch sequences. Pines sway and shed powder, ramp pennants flutter, skiers swing their poles and highlights travel around rings. Gameplay and collision rules are unchanged.
 

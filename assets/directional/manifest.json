@@ -1,11 +1,12 @@
 {
-  "image": "atlas.png",
-  "status": "illustrated V0.16 review",
-  "cell": [192,192],
-  "boardCenter": [96,132],
-  "pixelsPerGameUnit": 1.44,
-  "columns": ["hard_left","light_left","neutral","light_right","hard_right"],
-  "edge": [-1,-0.5,0,0.5,1],
-  "rows": 6,
-  "fps": 10
+  "cell": [256,256],
+  "columns": 4,
+  "order": "row major, groups in listed order",
+  "groups": {
+    "adam": ["left3","left2","left1","center","right1","right2","right3","air"],
+    "skier": ["skierL","skier","skierR"],
+    "resort": ["mammoth","sign","cabin","lodge","groomer","fir"]
+  },
+  "anchors": {"adam":[128,174],"skier":[128,174],"resort":[128,230]},
+  "edgeThresholds": [0.19,0.57,0.84]
 }

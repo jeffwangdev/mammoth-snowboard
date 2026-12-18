@@ -13,3 +13,6 @@ Run `python3 assets/directional/export.py` from the root to regenerate the upper
 
 ## V0.16 animation preview
 The directional renderer articulates the face and sleeves independently around the projected shoulders. Regenerate the directional package with the V0.15.1 export command. The original V0.15 ZIP remains available. The younger Babyzilla head in `assets/sprites/babyzilla/young.png` was generated from the supplied run pose. It is composited into the cached frames on load. Keep the original frames as a fallback. The last two catches restore the foreground hat and hands after compositing.
+
+## V0.16.1
+The illustrated PNGs in assets/alpine supersede the torso rig and its export instructions. See [the atlas guide](directional/README.md). The game selects full silhouettes by signed edge and uses the existing trick clips. The hand and lettering are never mirrored. The resort props use deterministic spacing and avoid nearby hazards. The lodge and gondola have no routing behavior.
