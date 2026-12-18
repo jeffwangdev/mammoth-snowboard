@@ -1,4 +1,8 @@
 # Changelog
+## V0.21.1 — Shared scores
+
+Connected the leaderboard to the `mammoth-snowboard` Firebase Web app. The game still submits runs as version `0.21` with ruleset 1 to match the existing Firestore rules.
+
 ## V0.21 — Run history and optional shared leaderboard
 
 Open Scores on the map or recap to see recent runs and all eight stats. Each finish has its own record. Existing personal bests stay intact. When Firebase is configured, anonymous riders can share their best score on each of 25 boards. Offline submissions retry on reconnect. This release defaults to local play.

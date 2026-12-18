@@ -1,6 +1,8 @@
 # Shared leaderboard setup
 
-The game works locally with `firebaseConfig = null`. Each finish saves a separate run in browser storage. The Scores dialog shows the ten latest local runs for the selected route. Runs made before sharing is enabled stay local.
+This checkout connects to `mammoth-snowboard` even when served on localhost. The public fields in [firebase-config.js](../firebase-config.js) come from `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_APP_ID` and `FIREBASE_WEB_API_KEY`. The static site needs no runtime environment variables. V0.21.1 keeps the run format at version `0.21` and ruleset 1 to match the Firestore rules.
+
+Set `firebaseConfig = null` for local-only play. Each finish saves a separate run in browser storage. The Scores dialog shows the ten latest local runs for the selected route. Runs made before sharing is enabled stay local.
 
 ## Connect a project
 
