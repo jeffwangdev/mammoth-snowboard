@@ -17,3 +17,5 @@ Winding Mammoth-inspired trails, camera follow, deep snow, lift selection. Embed
 Approved drag-and-hold steering, release straight, reverse without lifting, sharper board angles.
 ## V0.1–0.4
 Iterated speed, stance, obstacles, whole-body spins, high scores and touch controls.
+## V0.13
+Creepy puppet-inspired baby, green puffer palette, riskier late tricks and tighter landing tolerance. Procedural art interim; illustrated sprite integration pending. Syntax checked; Android testing pending.
