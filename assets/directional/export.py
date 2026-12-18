@@ -28,7 +28,7 @@ source = source.replace("new URL('assets/directional/torso.png',document.current
 html = (root/'preview.html').read_text()
 start = html.index('<script src=')
 html = html[:start] + '<script>' + source + html[html.index('</script>', start):]
-with ZipFile('Adam-V015.zip','w',ZIP_DEFLATED) as package:
+with ZipFile('Adam-V016.zip','w',ZIP_DEFLATED) as package:
     for path in sorted(root.iterdir()):
         if path.suffix in ['.png','.json','.md']:
             package.write(path,path.name)

@@ -10,3 +10,6 @@ See [the asset requirements](directional/README.md) and [touch preview](directio
 
 ## V0.15.1
 Run `python3 assets/directional/export.py` from the root to regenerate the upper-body layer, contact sheet, atlas and offline ZIP. The torso outline samples the first neutral panel of the uploaded sheet. Its original feet and board are excluded. The runtime loads only torso.png for this layer and retains the vector fallback. Spins, flips and wipeouts still use their V0.14 illustrations.
+
+## V0.16 animation preview
+The directional renderer articulates the face and sleeves independently around the projected shoulders. Regenerate the directional package with the V0.15.1 export command. The original V0.15 ZIP remains available. The younger Babyzilla head in `assets/sprites/babyzilla/young.png` was generated from the supplied run pose. It is composited into the cached frames on load. Keep the original frames as a fallback. The last two catches restore the foreground hat and hands after compositing.

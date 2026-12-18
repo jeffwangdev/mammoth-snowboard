@@ -1,4 +1,4 @@
-# V0.15 Adam direction package
+# V0.16 Adam direction package
 
 Open preview.html in Chrome. Drag from the middle, hold, reverse and release. The preview uses a wider gesture range for inspection. The game still uses 44 CSS pixels. Contact sheet columns run left to right, time runs down. The transparent atlas and contact sheet are review exports of the illustrated rider and projected board in directional.js. The game draws continuous angles directly to avoid blending duplicate faces or boards.
 

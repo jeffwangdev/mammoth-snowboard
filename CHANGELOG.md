@@ -1,4 +1,7 @@
 # Changelog
+## V0.16 — Animation preview
+Adam turns his shoulders, head and arms with the board. Babyzilla has a younger face across the chase and catch sequences. Pines sway and shed powder, ramp pennants flutter, skiers swing their poles and highlights travel around rings. Gameplay and collision rules are unchanged.
+
 ## V0.15.1
 Use the uploaded illustration for riding and plain jumps. Keep the board and boots aligned with the turn. Preserve the original trick clips and vector fallback.
 

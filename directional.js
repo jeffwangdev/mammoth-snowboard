@@ -89,10 +89,32 @@ function drawRider(ctx, x, y, edge, time, tuck=0) {
   }
   if (illustrated) {
     ctx.translate(...hip);
-    ctx.rotate(e*.47);
+    // Shoulders follow the board in yaw. The near hand drops forward
+    // while the far hand swings uphill, independently of the head.
+    const yaw=turn*.8, depth=Math.sin(yaw);
+    const span=Math.cos(yaw);
+    ctx.rotate(e*.39);
     oval([0,-3],15,7,"#345121",1.6);
     ctx.scale(.68,.68-tuck*.065);
-    ctx.drawImage(riderImage,-70,-88);
+    function sleeve(side) {
+      const near=side*depth;
+      ctx.save();
+      ctx.translate(side*18*span,-38+near*6);
+      ctx.rotate(depth*.32+side*tuck*.32);
+      ctx.scale(.82+.18*span+near*.12,1+near*.12);
+      const start=side<0 ? 0 : 91;
+      ctx.drawImage(riderImage,start,44,49,48,side<0?-45:-4,0,49,48);
+      ctx.restore();
+    }
+    const front=e<0?-1:1;
+    sleeve(-front);
+    tube([0,-7],[depth*5,-32],"#345121",36);
+    ctx.drawImage(riderImage,47,45,46,43,-23*span, -43,46*span,43);
+    sleeve(front);
+    ctx.translate(depth*10,-48);
+    ctx.rotate(-e*.21);
+    ctx.clip(new Path2D("M-34 -40 H34 V4 L22 9 Q14 31 0 30 Q-16 30 -23 9 L-34 5 Z"));
+    ctx.drawImage(riderImage,36,0,68,70,-34,-40,68,70);
     ctx.restore();
     return;
   }

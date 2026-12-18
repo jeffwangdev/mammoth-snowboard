@@ -12,6 +12,55 @@ const clips = {
   lunge:       [4, 103, 162, 21, 170, 176],
   catch:       [4, 96, 164]
 };
+// Source-space head centers follow the baked run, dive and tackle poses.
+const babyHeads = {
+  run: [[97,99],[96,95],[94,95],[92,96],[89,94]],
+  lunge: [[106,107],[104,109],[106,102],[116,101]],
+  catch: [[96,95],[84,97],[80,91],[76,89]]
+};
+const babyFace = new Image();
+babyFace.src = 'assets/sprites/babyzilla/young.png';
+const faceReady = babyFace.decode().then(()=>true,()=>false);
+
+function lineSleeve(ctx,x,y,endX,endY) {
+  ctx.beginPath();
+  ctx.moveTo(x,y);
+  ctx.lineTo(endX,endY);
+  ctx.strokeStyle='#201822';
+  ctx.lineWidth=11;
+  ctx.stroke();
+  ctx.strokeStyle='#c43229';
+  ctx.lineWidth=8;
+  ctx.stroke();
+}
+
+function fitBabyFace(ctx, image, name, i) {
+  const [x,y] = babyHeads[name][i];
+  const size = name==='run' ? 74 : 82;
+  ctx.save();
+  ctx.clearRect(x-42,y-36,84,50);
+  ctx.clearRect(x-42,y+14,34,10);
+  ctx.clearRect(x+18,y+14,21,13);
+  if (name==='lunge' && i>=2) {
+    const reach = i===2 ? 141 : 152;
+    lineSleeve(ctx,x+18,y+27,reach,y+21);
+    ctx.drawImage(image,reach-2,y+8,22,23,reach-2,y+8,22,23);
+  }
+  ctx.translate(x,y);
+  ctx.rotate(name==='lunge' ? .18 : -.04);
+  ctx.drawImage(babyFace,-size*.46,-size*.48,size,size*.95);
+  ctx.restore();
+  if (name==='catch' && i>=2) {
+    // Keep Adam's hat and the baby's grabbing hands in the foreground.
+    ctx.save();
+    ctx.clip(new Path2D(i===2
+      ? 'M53 120 L90 120 Q115 103 139 133 L151 160 H53Z'
+      : 'M42 110 L83 121 Q98 85 131 106 L149 157 H42Z'));
+    ctx.drawImage(image,0,0);
+    ctx.restore();
+  }
+}
+
 const artwork = new Map();
 const artworkReady = Promise.all(Object.entries(clips).map(async ([name, spec]) => {
   // Skip damaged or unused source frames entirely.
@@ -35,6 +84,10 @@ const artworkReady = Promise.all(Object.entries(clips).map(async ([name, spec]) 
       if (name==='run') {
         // Adjacent snow plumes only overlap the bottom corners.
         ctx.clearRect(113,145,79,47);
+      }
+      if (actor==='babyzilla' && await faceReady) {
+        ctx.translate(96-cx,170-anchor);
+        fitBabyFace(ctx,image,name,i);
       }
       return frame;
     }));
@@ -95,12 +148,12 @@ function riderPose() {
 }
 
 function pursuerPose() {
-  const px=sx(babyX), py=Math.max(107,P-gap*.32);
+  const px=sx(babyX), py=Math.max(119,P-gap*.32);
   const lunging=gap<110;
   const index=lunging?Math.floor((110-gap)/20):Math.floor(rideTime*10)%5;
   if (!artwork.has(lunging?'lunge':'run')) return false;
   oval(px,py+2,38,9,'#8db3c688');
-  return paintPose(lunging?'lunge':'run',index,px,py,1.15);
+  return paintPose(lunging?'lunge':'run',index,px,py,1.04);
 }
 
 function drawCharacters() {
