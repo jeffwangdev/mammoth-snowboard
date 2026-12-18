@@ -13,7 +13,46 @@
     input = clamp((center(world + speed * 0.45) - x) / 92, -1, 1);
     update(0.02);
   }
+  for (const type of ['tree', 'rock', 'skier', 'tower']) {
+    isolate(TRAILS[0]);
+    const hazard = { x: x + 21, z: world, type };
+    check(!touchesHazard(hazard), type + ' lateral near miss');
+    hazard.x = x;
+    hazard.z = world + 12;
+    check(!touchesHazard(hazard), type + ' depth near miss');
+    hazard.x = x + 13;
+    hazard.z = world + 9;
+    check(!touchesHazard(hazard), type + ' corner near miss');
+    hazard.x = x;
+    hazard.z = world;
+    air = 65;
+    check(touchesHazard(hazard) === (type === 'tower'), type + ' jump clearance');
+    air = 0;
+    add(40, x + 23, type);
+    for (let i = 0; i < 10; i++) update(0.02);
+    check(crashes === 0, type + ' glancing pass');
+    add(world + 25, x, type);
+    for (let i = 0; i < 6; i++) update(0.02);
+    check(crashes === 1, type + ' direct hit');
+  }
+  isolate(TRAILS[0]);
+  const fir = alpine.get('fir');
+  alpine.delete('fir');
+  check(!touchesHazard({ x, z: world, type: 'tree' }), 'invisible obstacle');
+  alpine.set('fir', fir);
+  add(6, x + 50, 'ramp');
+  update(0.02);
+  check(air > 0, 'ramp width');
+  air = 80;
+  add(world + 6, x + 50, 'ring');
+  update(0.02);
+  check(rings === 1, 'ring width');
   for (const route of TRAILS) {
+    isolate(route);
+    check(width(550 * Math.PI) > W, 'trail narrower than screen');
+    input = 1;
+    for (let i = 0; i < 24; i++) update(0.02);
+    check(x > 340 && sx(x) === W / 2 && P === H / 2 + 26, 'rider centering');
     isolate(route);
     chase = true;
     gap = 380;
@@ -36,6 +75,7 @@
     while (state === 'play' && rideTime < 180) {
       if (!crashes && d > r.len * 0.55) crash();
       follow();
+      check(sx(x) === W / 2, 'camera drift');
       const heading = routeSample(world, 'sideways');
       traverse = heading * last > 0 && Math.abs(heading) > 0.57 ? traverse + 0.02 : 0;
       longest = Math.max(longest, traverse);
@@ -51,7 +91,7 @@
       isolate(route);
       d = r.station - 35;
       world = d / 0.14;
-      x = cam = center(world);
+      x = center(world);
       score = 725;
       rings = 4;
       chase = true;

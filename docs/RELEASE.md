@@ -1,0 +1,22 @@
+# Test and publish
+
+Run from the repository root. The game needs no build step. Browser checks require Python Playwright and Chromium at /usr/bin/chromium.
+
+```sh
+for file in *.js terrain/*.js tests/*.js; do node --check "$file" || exit 1; done
+python3 tests/smoke.py
+git diff --check
+```
+
+The browser suite serves an ephemeral localhost site. It exercises art loading, ten pins, the lift animation, skip, reduced motion, pause, retry and score storage. It checks portrait layouts from 320 × 568 through 430 × 932 and landscape at 667 × 375 and 844 × 390. tests/gameplay.js runs inside that browser. It isolates steering from random hazards to test mapped completion, all four station choices, collision bounds, jump clearance, chase recovery and meals.
+
+## Phone checks
+
+1. Start at Chair 23. Verify the map and ride button are easy to tap. Check dragging, reversing, releasing and jumping.
+2. Finish at McCoy on the left. Replay through the green lane and check that the score continues.
+3. Ride Panorama → Full Road Runner. Hold a long traverse and watch the rider stay centered. Pass a tree closely, then hit a rock directly.
+4. Check the result buttons, score and all eight stats. Rotate the phone and try the installed PWA. Record real hardware results separately from browser emulation.
+
+## GitHub Pages
+
+Update the visible version and CSS/JS query strings in index.html, the changelog and affected topic notes. Inspect the diff and remote main for other work. Commit only intended files. Push the tested commit to main with a fast-forward update. Verify the remote SHA and the successful Pages deployment for that SHA in GitHub Actions. Use the [published game](https://tylerhoffman39.github.io/mammoth-snowboard/) with the current version query when sharing a test link.

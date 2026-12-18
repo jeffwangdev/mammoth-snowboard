@@ -208,7 +208,8 @@ function legName(distance) {
 }
 
 function stationExit() {
-  return center(r.station / 0.14) - width(r.station / 0.14) * 0.21;
+  // Keep the lodge exit in view from the center of even the widest trail.
+  return center(r.station / 0.14) - 85;
 }
 
 function drawStation() {
@@ -219,7 +220,7 @@ function drawStation() {
   const left = sx(center(z) - width(z) / 2),
     fork = sx(stationExit());
   const lodge = alpine.get('lodge');
-  if (lodge) g.drawImage(lodge, left - 48, y - 144, 172, 172);
+  if (lodge) g.drawImage(lodge, fork - 153, y - 144, 172, 172);
   line(left - 25, y, fork, y, '#df652b', 9);
   line(fork, y, left + width(z), y, '#178174', 5);
   g.save();

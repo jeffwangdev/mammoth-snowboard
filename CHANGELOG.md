@@ -1,4 +1,7 @@
 # Changelog
+## V0.19 — Mobile screens, wider trails and closer passes
+Enlarged lift targets, route details, results and replay controls. Short screens use a compact recap. The camera centers Adam on trails wider than the screen. Grooming lines show turns across open snow. Smaller rounded crash areas allow closer passes by skiers, trees, rocks and towers. Ramps and rings keep their existing reach. Added focused gameplay and release guides under docs.
+
 ## V0.18 — Lift map and connected runs
 Pick one of ten lift tops on a shaded Mammoth map, preview the descent and watch Adam board a chair or the Panorama Gondola. Skip the three-second ride at any time. Reduced motion starts immediately.
 

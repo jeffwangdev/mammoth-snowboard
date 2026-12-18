@@ -4,15 +4,15 @@
 // upper terminal, in the same south-up projection as mountain.webp.
 const pins = [
   ['23', 86, 26],
-  ['P', 66, 17],
-  ['3', 62, 34],
-  ['1', 76, 53],
-  ['2', 60, 51],
+  ['P', 69, 16],
+  ['3', 61, 33],
+  ['1', 77, 53],
+  ['2', 60, 52],
   ['11', 89, 80],
-  ['16', 46, 46],
-  ['17', 37, 67],
-  ['8', 32, 48],
-  ['15', 24, 30],
+  ['16', 45, 47],
+  ['17', 36, 69],
+  ['8', 29, 49],
+  ['15', 21, 29],
 ];
 let selected = realRuns.find((t) => t.pin === '23');
 
@@ -76,7 +76,7 @@ function showTrip(t) {
   const baseScore = (records[t.lift + ' / Base']?.score || 0).toLocaleString();
   const personalBest = t.station ? 'McCoy ' + bestScore + ' · Base ' + baseScore : 'Best ' + bestScore;
   $('metrics').textContent = (t.len / 1000).toFixed(2) + ' km  ·  ' + t.drop + ' m drop  ·  ' + personalBest;
-  $('tip').textContent = t.station ? 'McCoy Station · Stay left to stop or ride through to The Mill.' : '';
+  $('tip').textContent = t.station ? 'Stop left at McCoy or ride through to The Mill.' : '';
   $('ride').textContent = t.pin === 'P' ? 'Board Panorama Gondola' : 'Ride chair ' + t.pin;
 }
 
@@ -150,7 +150,7 @@ function rideLift(t, pin = t.pin) {
     cancelAnimationFrame(frame);
     $('skip').onclick = null;
     $('menu').classList.remove('riding');
-    $('instructions').textContent = 'Tap a lift at the top of its line to pick your run.';
+    $('instructions').textContent = 'Tap a lift to choose your run.';
     $('selection').hidden = false;
     $('mountainMap').inert = false;
     $('transport').hidden = true;

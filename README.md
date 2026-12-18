@@ -16,4 +16,4 @@ Widths, pace, signs, lift access and connecting paths use arcade scaling. For pl
 
 ## Development
 
-See AGENTS.md for design constraints. Run `python3 tests/smoke.py` with Python Playwright and system Chromium installed. GitHub Pages deploys from the root of main.
+See the [current handoff](AGENTS.md), [gameplay and tuning guide](docs/GAMEPLAY.md) and [test and publish checklist](docs/RELEASE.md). GitHub Pages deploys from the root of main.

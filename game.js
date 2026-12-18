@@ -3,10 +3,22 @@ const $ = (id) => document.getElementById(id),
   c = $('canvas'),
   g = c.getContext('2d'),
   W = 600,
-  H = 760,
-  P = 190,
   clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   rnd = (a, b) => a + Math.random() * (b - a);
+// The board anchor sits just below the visual center of the riding art.
+// Size the visible world to the phone without tying course width to it.
+let H = c.height,
+  P = H / 2 + 26;
+function fitCamera() {
+  if (!c.clientWidth || !c.clientHeight) return;
+  const height = clamp(Math.round((W * c.clientHeight) / c.clientWidth), 760, 1200);
+  if (H === height) return;
+  c.height = H = height;
+  P = H / 2 + 26;
+  if (state === 'pause') draw();
+}
+new ResizeObserver(fitCamera).observe(c);
+
 let flip = 0,
   flipGoal = 0;
 let chase = false,
@@ -24,7 +36,6 @@ try {
 let r = TRAILS[0],
   state = 'menu',
   x,
-  cam,
   vx,
   input,
   edge,
@@ -60,10 +71,10 @@ function center(z) {
   return 300 + r.amp * (0.72 * Math.sin((z / r.wave) * 2 * Math.PI) + 0.65 * Math.sin((z / r.wave) * 3.1));
 }
 function width(z) {
-  return r.width * (0.9 + 0.1 * Math.cos(z / 550));
+  return (r.width + 465) * (0.9 + 0.1 * Math.cos(z / 550));
 }
 function sx(v) {
-  return v - cam + 300;
+  return v - x + W / 2;
 }
 function recordKey() {
   return r.station && d > r.station && !stoppedAtLodge ? r.lift + ' / Base' : r.lift;
@@ -94,7 +105,7 @@ function start(t) {
   stoppedAtLodge = false;
   state = 'play';
   window.scrollTo(0, 0);
-  x = cam = center(0);
+  x = center(0);
   vx =
     edge =
     world =
@@ -133,6 +144,7 @@ function start(t) {
   $('results').hidden = true;
   $('play').hidden = false;
   document.body.classList.add('playing');
+  fitCamera();
   $('pause').textContent = 'Pause';
   $('routeHint').textContent = '';
   msg(r.name);
@@ -142,7 +154,7 @@ function add(z, x, type) {
   objects.push({ z, x, type, used: false });
 }
 function populate() {
-  while (next < world + H + 240) {
+  while (next < world + H - P + 440) {
     if (atStation(next)) {
       next += 160;
       continue;
@@ -228,6 +240,32 @@ function finish(complete) {
   $('results').hidden = false;
   showRecap(complete, old);
 }
+// Half-width and depth at the snow contact point, in world pixels.
+// Even the narrowest contact zone spans more than one 20 ms physics step.
+const crashRadii = {
+  tree: [16, 10],
+  rock: [19, 11],
+  skier: [14, 9],
+  tower: [16, 10],
+};
+function touchesHazard(o) {
+  if (inv > 0 || (air >= 20 && o.type !== 'tower')) return false;
+  const [rx, rz] = crashRadii[o.type];
+  const dx = (o.x - x) / rx,
+    dz = (o.z - world) / rz;
+  if (dx * dx + dz * dz >= 1) return false;
+  // A failed image load must never create an invisible obstacle.
+  return o.type === 'rock' || !!obstacleArt(o);
+}
+function obstacleArt(o) {
+  if (o.type === 'tree') return alpine.get('fir');
+  if (o.type === 'skier') {
+    const lean = Math.sin(world / 200 + o.z);
+    const pose = lean < -0.4 ? 'skierL' : lean > 0.4 ? 'skierR' : 'skier';
+    return alpine.get(pose) || alpine.get('skier');
+  }
+  return alpine.get(o.type);
+}
 function update(dt) {
   rideTime += dt;
   respite = Math.max(0, respite - dt);
@@ -249,9 +287,6 @@ function update(dt) {
     ww = width(world) / 2;
   x = clamp(x, cc - ww - 155, cc + ww + 155);
   let off = Math.abs(x - cc) > ww;
-  // Keep upcoming hazards visible on long traverses, even at full carve.
-  const lead = r.line ? clamp((center(world + 220) - cc) * 0.55, -112, 112) : 0;
-  cam += (x + lead - cam) * (1 - Math.exp(-dt * 4));
   let max = r.max + (isFinite(r.len) ? 0 : Math.min(175, d * 0.055)),
     wanted =
       max *
@@ -311,28 +346,24 @@ function update(dt) {
   for (let o of objects) {
     if (o.eaten) continue;
     if (o.type === 'skier') o.x += Math.sin(world / 200 + o.z) * dt * 25;
-    if (
-      !o.used &&
-      Math.abs(o.z - world) < Math.max(14, speed * dt + 5) &&
-      Math.abs(o.x - x) < (o.type === 'ramp' ? 55 : o.type === 'ring' ? 55 : 24)
-    ) {
+    if (o.used) continue;
+    if (o.type === 'ramp' || o.type === 'ring') {
+      if (Math.abs(o.z - world) >= Math.max(14, speed * dt + 5) || Math.abs(o.x - x) >= 55) continue;
       if (o.type === 'ramp') {
         o.used = true;
         if (!air) jump(true);
-      } else if (o.type === 'ring') {
-        if (air > 45 && air < 200) {
-          o.used = true;
-          rings++;
-          points += 500;
-          msg('RING +500 ON LANDING');
-        }
-      } else if ((air < 20 || o.type === 'tower') && inv <= 0) {
+      } else if (air > 45 && air < 200) {
         o.used = true;
-        crash();
+        rings++;
+        points += 500;
+        msg('RING +500 ON LANDING');
       }
+    } else if (touchesHazard(o)) {
+      o.used = true;
+      crash();
     }
   }
-  objects = objects.filter((o) => o.z - world > -250);
+  objects = objects.filter((o) => o.z - world > -P - 110);
   if (!air) {
     tracks.push({ x, z: world });
     if (tracks.length > 220) tracks.shift();
@@ -397,7 +428,7 @@ function box(x, y, w, h, col) {
 function obj(o) {
   const y = o.z - world + P,
     x = sx(o.x);
-  if (o.eaten || y < -100 || y > H + 145 || (o.used && o.type === 'ring')) return;
+  if (o.eaten || x < -90 || x > W + 90 || y < -100 || y > H + 145 || (o.used && o.type === 'ring')) return;
   const phase = o.z * 0.031;
   const wind = Math.sin(rideTime * 2.4 + phase * 0.08) + 0.4 * Math.sin(rideTime * 5 + phase);
   g.save();
@@ -442,14 +473,14 @@ function obj(o) {
       break;
     }
     case 'tower': {
-      const tower = alpine.get('tower');
+      const tower = obstacleArt(o);
       oval(5, 2, 23, 7, '#799aae99');
       if (tower) g.drawImage(tower, -80, -157, 160, 160);
       break;
     }
     case 'tree': {
       oval(9, 4, 30, 8, '#87afc677');
-      const fir = alpine.get('fir');
+      const fir = obstacleArt(o);
       const height = 106 + 9 * Math.sin(phase);
       if (fir) {
         g.save();
@@ -555,9 +586,7 @@ function obj(o) {
       line(-32, 5, 32, 5, '#e78943', 5);
       break;
     case 'skier': {
-      const lean = Math.sin(world / 200 + o.z);
-      const pose = lean < -0.4 ? 'skierL' : lean > 0.4 ? 'skierR' : 'skier';
-      const image = alpine.get(pose) || alpine.get('skier');
+      const image = obstacleArt(o);
       oval(4, 4, 19, 6, '#8fb5cc77');
       if (image) g.drawImage(image, -39, -53, 78, 78);
       break;
@@ -623,7 +652,7 @@ function drawForest() {
   // Stable world rows, with independent spacing and scale on either bank.
   // The trail surface masks overhanging branches and keeps hazards readable.
   const first = Math.floor((world - P) / 44);
-  for (let row = first; row <= first + 22; row++) {
+  for (let row = first; row <= first + Math.ceil((H + 165) / 44); row++) {
     const z = row * 44,
       y = z - world + P;
     const mid = sx(center(z)),
@@ -703,27 +732,50 @@ function draw() {
     rr.push([cc + w, y]);
   }
   poly(l.concat(rr.slice().reverse()), '#f4faff');
+  // Grooming seams show the direction of the slope even with both banks offscreen.
+  g.beginPath();
+  for (let lane = -3; lane <= 3; lane++) {
+    const fraction = 0.5 + lane / 8;
+    for (let i = 0; i < l.length; i++) {
+      const px = l[i][0] + (rr[i][0] - l[i][0]) * fraction;
+      if (i) g.lineTo(px, l[i][1]);
+      else g.moveTo(px, l[i][1]);
+    }
+  }
+  g.strokeStyle = '#dcecf680';
+  g.lineWidth = 3;
+  g.stroke();
+  g.beginPath();
   for (let i = Math.floor((world - P) / 85); i < Math.ceil((world + H - P) / 85); i++) {
     let z = i * 85,
       y = z - world + P,
       cc = center(z),
       ww = width(z) / 2;
-    for (let k = 0; k < 8; k++) {
+    for (let k = 0; k < Math.ceil(ww / 22); k++) {
       let seed = Math.sin(i * 127.1 + k * 311.7) * 43758.5453,
         frac = seed - Math.floor(seed),
         xx = sx(cc + (frac * 2 - 1) * ww * 0.9);
-      line(xx, y, xx + 2, y + 8 + speed * 0.035, '#b9d7e744', 2);
+      if (xx < 0 || xx > W) continue;
+      g.moveTo(xx, y);
+      g.lineTo(xx + 2, y + 8 + speed * 0.035);
     }
   }
-  for (let i = 1; i < l.length; i++) {
-    line(...l[i - 1], ...l[i], '#a5c5d6', 3);
-    line(...rr[i - 1], ...rr[i], '#a5c5d6', 3);
+  g.strokeStyle = '#b9d7e77a';
+  g.lineWidth = 2;
+  g.lineCap = 'round';
+  g.stroke();
+  g.beginPath();
+  for (const bank of [l, rr]) {
+    g.moveTo(...bank[0]);
+    for (let i = 1; i < bank.length; i++) g.lineTo(...bank[i]);
   }
-  for (let i = 1; i < tracks.length; i++) {
-    let a = tracks[i - 1],
-      b = tracks[i];
-    line(sx(a.x), a.z - world + P, sx(b.x), b.z - world + P, '#a9cbdc88', 3);
-  }
+  g.strokeStyle = '#a5c5d6';
+  g.lineWidth = 3;
+  g.stroke();
+  g.beginPath();
+  for (const track of tracks) g.lineTo(sx(track.x), track.z - world + P);
+  g.strokeStyle = '#a9cbdc88';
+  g.stroke();
   drawResort();
   drawStation();
   drawHerd();
@@ -744,12 +796,17 @@ function draw() {
       if (r.line) {
         const lodge = alpine.get('lodge');
         if (lodge && /Lodge|Mill/.test(r.base)) g.drawImage(lodge, xx - 85, yy + 4, 170, 170);
-        line(xx - 116, yy, xx + 116, yy, '#173d50', 6);
-        for (let i = -112; i < 112; i += 16) box(xx + i, yy - 3, 8, 6, 'white');
+        const half = width(r.len / 0.14) / 2;
+        line(xx - half, yy, xx + half, yy, '#173d50', 6);
+        for (let i = -half; i < half; i += 16) box(xx + i, yy - 3, 8, 6, 'white');
         g.fillStyle = '#173d50';
         g.font = 'bold 20px system-ui';
         g.textAlign = 'center';
-        g.fillText(r.base === 'Trail end' ? 'FINISH' : r.base.toUpperCase(), xx, yy - 14);
+        g.fillText(
+          r.base === 'Trail end' ? 'FINISH' : r.base.toUpperCase(),
+          clamp(xx, 140, W - 140),
+          yy - 14,
+        );
         return;
       }
       box(xx - 100, yy - 65, 200, 65, '#a67b59');

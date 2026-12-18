@@ -54,7 +54,7 @@ function updateMeals(dt) {
     if (snack.age > 0.57) snack = null;
   }
   // Mammoths occupy the sidelines but never collide with Adam.
-  while (nextMammoth < world + H) {
+  while (nextMammoth < world + H - P + 180) {
     const z = nextMammoth;
     nextMammoth += 3660;
     if (atStation(z)) continue;
@@ -67,7 +67,7 @@ function updateMeals(dt) {
       break;
     }
   }
-  while (herd.length && herd[0].z < world - 220) herd.shift();
+  while (herd.length && herd[0].z < world - P - 50) herd.shift();
   if (!chase || snack) return;
   // Only targets that have already passed Adam may be eaten.
   for (const group of [herd, objects]) {
