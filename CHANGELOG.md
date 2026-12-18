@@ -1,5 +1,11 @@
 # Changelog
 
+## V0.25 — Solid signs and downhill crashes
+
+Mammoth signs and parked groomers can now cause crashes. Trees, rocks, skiers and towers have wider contact areas. The board reaches farther sideways in a carve and farther ahead when riding straight.
+
+Adam tumbles downhill past the obstacle. His whole startled face rotates with him during the flip. The shadow, powder and Babyzilla's grip follow the slide. Stop and recovery times are unchanged.
+
 ## V0.24 — Three wipeouts and a friendlier chase
 
 Adam faceplants on a frontside turn, tumbles backward on a backside turn and skids to a seated stop when riding straight. Each crash keeps the same 0.43-second stop and 1.65-second recovery.

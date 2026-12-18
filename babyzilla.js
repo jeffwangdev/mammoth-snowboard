@@ -25,7 +25,7 @@ function babyY() {
 function targetPoint(o) {
   const origin = sx(babyX);
   if (o.type === 'rider') {
-    return { x: sx(x) - origin, y: P - air * 0.72 - riderGripHeight() - babyY() };
+    return { x: sx(x) - origin, y: riderY() - riderGripHeight() - babyY() };
   }
   const mammoth = o.type === 'mammoth' ? mammothPose(o) : null;
   return {
@@ -151,8 +151,8 @@ function drawBabyzilla() {
     g.scale(pose.size, pose.size);
     if (rider) {
       // Keep Adam's exact wipeout, airborne or riding pose as she lifts him.
-      g.translate(-sx(x), -P + air * 0.72 + riderGripHeight());
-      if (!riderPose()) paintPose('ride', 0, sx(x), P - air * 0.72, 1);
+      g.translate(-sx(x), -riderY() + riderGripHeight());
+      if (!riderPose()) paintPose('ride', 0, sx(x), riderY(), 1);
     } else {
       const size = snack.mammoth ? 100 : 78;
       if (snack.mammoth) g.scale(-snack.target.bank, 1);

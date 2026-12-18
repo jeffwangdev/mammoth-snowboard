@@ -7,7 +7,7 @@
   function isolate(trail) {
     start(trail);
     objects = [];
-    next = nextCrossing = nextMammoth = Infinity;
+    next = nextLandmark = nextCrossing = nextMammoth = Infinity;
   }
   function follow() {
     input = clamp((center(world + speed * 0.45) - x) / 92, -1, 1);
@@ -37,50 +37,76 @@
     edge = tilt > 0 ? -1 : 1;
     crash();
     check(crashStyle === style && crashes === 1, 'changed stance during recovery');
+    let lastY = P - 40;
+    for (let frame = 1; frame <= 20; frame++) {
+      inv = recoveryTime - stopTime * frame / 20;
+      const torso = riderY() - riderGripHeight();
+      check(torso > lastY, 'uphill wipeout ' + style);
+      lastY = torso;
+    }
+    check(riderY() >= P + 65, 'short slide ' + style);
     for (const t of [0.04, 0.22, 0.46, 0.8, 1.1, 1.5]) {
       inv = recoveryTime - t;
       g.clearRect(0, 0, W, H);
       check(riderPose(), 'missing ' + style + ' pose');
-      const pixels = g.getImageData(W / 2 - 90, P - 160, 180, 190).data;
+      const pixels = g.getImageData(W / 2 - 90, riderY() - 125, 180, 160).data;
       check(pixels.some((v, i) => i % 4 === 3 && v > 200), 'empty fall frame');
       if (t === 0.22) {
-        // Only the backside somersault puts the board above the head.
-        let highBoard = 0;
-        for (let i = 0; i < 36 * 180 * 4; i += 4) {
-          if (pixels[i] > 210 && pixels[i + 1] > 135 && pixels[i + 2] < 55) highBoard++;
+        // Only the backside somersault lifts both board tips over the head.
+        const tips = [0, 0];
+        for (let i = 0; i < 46 * 180 * 4; i += 4) {
+          const dx = (i / 4) % 180 - 90;
+          if (Math.abs(dx) > 22 && pixels[i] > 210 && pixels[i + 1] > 135 && pixels[i + 2] < 55)
+            tips[dx < 0 ? 0 : 1]++;
         }
-        check((highBoard > 100) === (style === 'backside'), 'board position ' + style);
-        if (style === 'backside') check(riderGripHeight() > 75, 'mid-flip pickup');
+        check(tips.every(n => n > 35) === (style === 'backside'), 'board position ' + style + ' ' + tips);
+        if (style === 'backside') check(riderGripHeight() > 50, 'mid-flip pickup');
       }
     }
   }
-  for (const type of ['tree', 'rock', 'skier', 'tower']) {
+  for (const [type, across, ahead] of [
+    ['tree', 51, 39], ['rock', 42, 38], ['skier', 35, 40],
+    ['tower', 33, 36], ['sign', 65, 36], ['groomer', 62, 48],
+  ]) {
     isolate(realRuns[0]);
-    const hazard = { x: x + 21, z: world, type };
-    check(!touchesHazard(hazard), type + ' lateral near miss');
-    hazard.x = x;
-    hazard.z = world + 12;
-    check(!touchesHazard(hazard), type + ' depth near miss');
-    hazard.x = x + 13;
-    hazard.z = world + 9;
-    check(!touchesHazard(hazard), type + ' corner near miss');
-    hazard.x = x;
-    hazard.z = world;
+    const hit = (dx, dz) => touchesHazard({ type, x: x + dx, z: world + dz });
+    for (const side of [-1, 1]) {
+      edge = 0;
+      check(hit(side * (across - 2), 0), type + ' clipped side');
+      check(!hit(side * (across + 2), 0), type + ' lateral near miss');
+      check(!hit(side * (across - 2), ahead - 2), type + ' empty corner');
+      edge = side;
+      check(hit(side * (across + 18), 0), type + ' missed board tip');
+      check(!hit(side * (across + 26), 0), type + ' turn near miss');
+    }
+    edge = 0;
+    check(hit(0, ahead - 2) && !hit(0, ahead + 2), type + ' approach');
     air = 65;
-    check(touchesHazard(hazard) === (type === 'tower'), type + ' jump clearance');
+    check(hit(0, 0) === (type === 'tower'), type + ' jump clearance');
     air = 0;
-    add(40, x + 23, type);
-    for (let i = 0; i < 10; i++) update(0.02);
+    add(52, x + across + 10, type);
+    for (let i = 0; i < 14; i++) update(0.02);
     check(crashes === 0, type + ' glancing pass');
-    add(world + 25, x, type);
-    for (let i = 0; i < 6; i++) update(0.02);
-    check(crashes === 1, type + ' direct hit');
+    add(world + 50, x + 24, type);
+    for (let i = 0; i < 8; i++) update(0.02);
+    check(crashes === 1, type + ' offset hit');
   }
+  // Check a generated sign, including its position after a skier moves nearby.
+  start(realRuns[0]);
+  const sign = objects.find(o => o.type === 'sign');
+  check(sign && sign.z === 180, 'missing first sign');
+  const signX = sign.x;
+  add(sign.z + 80, signX, 'skier');
+  x = signX + 54;
+  for (let i = 0; i < 30; i++) update(0.02);
+  check(sign.x === signX && sign.used && crashes === 1, 'missed or moved sign');
   isolate(realRuns[0]);
-  const fir = alpine.get('fir');
-  alpine.delete('fir');
-  check(!touchesHazard({ x, z: world, type: 'tree' }), 'invisible obstacle');
-  alpine.set('fir', fir);
+  for (const [type, key] of [['tree', 'fir'], ['sign', 'sign'], ['groomer', 'groomer']]) {
+    const image = alpine.get(key);
+    alpine.delete(key);
+    check(!touchesHazard({ x, z: world, type }), 'invisible ' + type);
+    alpine.set(key, image);
+  }
   add(6, x + 50, 'ramp');
   update(0.02);
   check(air > 0, 'ramp width');

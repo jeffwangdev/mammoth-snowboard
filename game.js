@@ -130,6 +130,7 @@ function start(t) {
   airSteer = 0;
   spinCount = 0;
   nextCrossing = 1400;
+  nextLandmark = 180;
   next = 400;
   objects = [];
   tracks = [];
@@ -176,6 +177,7 @@ function populate() {
     }
     next += r.gap * rnd(0.8, 1.25);
   }
+  placeLandmarks();
 }
 function jump(big = false) {
   if (state !== 'play' || air > 0 || inv > 0.35) return;
@@ -236,20 +238,27 @@ function finish(complete) {
   showRecap(run, old);
   leaderboard.save(key, run);
 }
-// Half-width and depth at the snow contact point, in world pixels.
-// Even the narrowest contact zone spans more than one 20 ms physics step.
-const crashRadii = {
-  tree: [16, 10],
-  rock: [19, 11],
-  skier: [14, 9],
-  tower: [16, 10],
+// Solid half-width and half-depth at snow level. Include the sign panel
+// and plow blade, but exclude shadows, padding, lift arms and skier poles.
+const hazardSize = {
+  tree: [33, 13],
+  rock: [24, 12],
+  skier: [17, 14],
+  tower: [15, 10],
+  sign: [47, 10],
+  groomer: [44, 22],
 };
 function touchesHazard(o) {
   if (inv > 0 || (air >= 20 && o.type !== 'tower')) return false;
-  const [rx, rz] = crashRadii[o.type];
-  const dx = (o.x - x) / rx,
-    dz = (o.z - world) / rz;
-  if (dx * dx + dz * dz >= 1) return false;
+  const [halfWidth, halfDepth] = hazardSize[o.type];
+  // The board projects farther across the slope and less downhill on edge.
+  // Round the corners so glancing past an empty sprite corner stays safe.
+  const turn = Math.abs(edge);
+  const dz = o.z - world;
+  const reach = dz >= 0 ? 26 - 11 * turn : 12 + 4 * turn;
+  const dx = Math.max(0, Math.abs(o.x - x) - halfWidth) / (18 + 23 * turn);
+  const depth = Math.max(0, Math.abs(dz) - halfDepth) / reach;
+  if (dx * dx + depth * depth >= 1) return false;
   // A failed image load must never create an invisible obstacle.
   return o.type === 'rock' || !!obstacleArt(o);
 }
@@ -467,6 +476,15 @@ function obj(o) {
       }
       break;
     }
+    case 'sign':
+    case 'groomer': {
+      const image = obstacleArt(o);
+      if (!image) break;
+      const size = o.type === 'sign' ? 112 : 100;
+      oval(0, 0, size * 0.37, 8, '#7398b655');
+      g.drawImage(image, -size / 2, -size * 0.89, size, size);
+      break;
+    }
     case 'tower': {
       const tower = obstacleArt(o);
       oval(5, 2, 23, 7, '#799aae99');
@@ -675,40 +693,30 @@ function drawForest() {
   }
 }
 
-// Decorative landmarks live along the trail margins. Use distance, not random
-// numbers or collision objects, so they never alter a generated run.
-function drawResort() {
-  const stops = ['sign', 'mammoth', 'cabin', 'groomer', 'lodge', 'cabin'];
-  const spacing = 610;
-  for (let i = Math.max(0, Math.floor((world - P - 180) / spacing)); i * spacing < world + H; i++) {
-    const z = 180 + i * spacing,
-      y = z - world + P;
-    const name = stops[i % stops.length];
-    if (atStation(z) || name === 'lodge' || name === 'cabin' || name === 'mammoth')
-      continue;
-    const image = alpine.get(name);
-    if (!image) continue;
-    const preferred = i % 2 ? 1 : -1;
-    const size = name === 'lodge' ? 142 : name === 'sign' ? 112 : 100;
-    const offset = Math.min(233, width(z) * 0.42 + size * 0.18);
-    const free = (side) =>
-      !objects.some(
-        (o) => Math.abs(o.z - z) < 120 && Math.abs(o.x - center(z) - side * offset) < size * 0.45 + 45,
-      );
-    const side = free(preferred) ? preferred : -preferred;
-    if (!free(side)) continue;
-    const x = sx(center(z)) + side * offset;
-    if (x < -size || x > W + size) continue;
-    oval(x, y, size * 0.37, 8, '#7398b655');
-    g.drawImage(image, x - size / 2, y - size * 0.89, size, size);
+// Commit each landmark to one side when the surrounding run is generated.
+// Moving skiers must not be able to swap a sign's lane during an approach.
+let nextLandmark;
+function placeLandmarks() {
+  while (nextLandmark < world + H - P + 300) {
+    const z = nextLandmark;
+    nextLandmark += 1830;
+    if (atStation(z) || z > r.len / 0.14 - 180) continue;
+    const sign = (z - 180) % 3660 === 0;
+    const preferred = sign ? -1 : 1;
+    for (const side of [preferred, -preferred]) {
+      const tx = center(z) + side * 233;
+      if (objects.some((o) => Math.abs(o.z - z) < 120 && Math.abs(o.x - tx) < 96)) continue;
+      add(z, tx, sign ? 'sign' : 'groomer');
+      break;
+    }
   }
 }
 
 function adam() {
   const xx = sx(x);
-  oval(xx + air * 0.18, P + 7, 18 + air * 0.035, 10, '#8db3c688');
-  if (!riderPose() && !drawRider(g, xx, P - air * 0.72, edge, rideTime)) {
-    paintPose('ride', 0, xx, P - air * 0.72, 1);
+  oval(xx + air * 0.18, P + crashSlide() + 7, 18 + air * 0.035, 10, '#8db3c688');
+  if (!riderPose() && !drawRider(g, xx, riderY(), edge, rideTime)) {
+    paintPose('ride', 0, xx, riderY(), 1);
   }
 }
 function baby() {
@@ -774,22 +782,29 @@ function draw() {
   for (const track of tracks) g.lineTo(sx(track.x), track.z - world + P);
   g.strokeStyle = '#a9cbdc88';
   g.stroke();
-  drawResort();
   drawStation();
   drawHerd();
   const pursuing = chase && state !== 'catch';
   const feetY = pursuing ? (biteArt.girl ? babyY() + 91 : Math.max(119, P - gap * 0.32)) : Infinity;
   const sorted = objects.slice().sort((a, b) => a.z - b.z);
   drawCrossings(feetY, false);
-  const babyZ = Math.min(world, world + feetY - P);
-  for (const o of sorted) if (o.z < babyZ) obj(o);
+  // A struck obstacle stays behind the tumbling rider. Clear it visually
+  // on jumps too, even while the board is still approaching its base.
+  const riderZ = world + crashSlide();
+  const behindRider = (o) => {
+    if (o.z < riderZ) return true;
+    if (!hazardSize[o.type]) return false;
+    return o.used || (air >= 20 && o.type !== 'tower' && o.z < riderZ + 45);
+  };
+  const babyZ = Math.min(riderZ, world + feetY - P);
+  for (const o of sorted) if (pursuing ? o.z < babyZ : behindRider(o)) obj(o);
   if (pursuing) {
     drawPursuer();
     drawCrossings(feetY, true);
-    for (const o of sorted) if (o.z >= babyZ && o.z < world) obj(o);
+    for (const o of sorted) if (o.z >= babyZ && behindRider(o)) obj(o);
   }
   if (state !== 'catch') adam();
-  for (let o of sorted) if (o.z >= world) obj(o);
+  for (const o of sorted) if (!behindRider(o)) obj(o);
   for (let p of snow) oval(sx(p.x), p.y, 3, 2, '#fff');
   if (state === 'catch') {
     box(0, 0, W, H, '#16355455');

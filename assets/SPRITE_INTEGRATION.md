@@ -43,3 +43,7 @@ babyzilla.js draws the jointed snowsuit, bow tie and hands. The victim draws bet
 GPT Image supplied the transparent chase.webp smile and stances.webp wipeouts. The 1254 px smile replaces the chase cell in girl.webp. The other expressions keep their original registration. The spray splits at (270, 225) and draws in head coordinates after the face and before the bow. Rear droplets draw behind the suit. Near droplets draw over the suit before the hands. Both follow the catch zoom.
 
 The 1536 × 1024 wipeout sheet uses alpine/right2.png, alpine/center.png and wipeout/0.png and 4.png as references. The top row is a backside tumble and the bottom row is a straight skid. Keep the last column boundary at x = 1000 to include the loose powder. The original wipeout PNGs supply the faceplant, shared recovery and loading fallback.
+
+## V0.25
+
+The backside tumble uses the first two rear poses in stances.webp, then the inverted body in wipeout/2.png, then the landing from stances.webp. The head comes from wipeout/0.png. The outline in sprites.js excludes nearby motion lines, the sleeve and the can. The cap and scared expression rotate as one piece. Keep the snowboard across the slope and move the rider and shadow down the screen with crashSlide().

@@ -174,11 +174,25 @@ function drawCrashCell(frame, dx, dy, angle, scale) {
   g.restore();
 }
 
+// Positive Y is downhill. While speed is stopped the rider keeps moving
+// over the obstacle. Ease the camera back into place as riding resumes.
+function crashSlide() {
+  if (inv <= 0) return 0;
+  const t = recoveryTime - inv;
+  const progress = Math.min(t / stopTime, 1);
+  const recenter = ease((t - stopTime) / (recoveryTime - stopTime));
+  return (crashStyle === 'straight' ? 68 : 100) * (progress - recenter);
+}
+
+function riderY() {
+  return P + crashSlide() - air * 0.72;
+}
+
 function crashLift(t) {
   const progress = Math.min(t / stopTime, 1);
   if (stanceSheet.naturalWidth && crashStyle === 'straight') return 0;
-  const apex = stanceSheet.naturalWidth && crashStyle === 'backside' ? 49 : 22;
-  return 4 * progress * (1 - progress) * apex;
+  // The arc is shallower than the downhill travel, even on takeoff.
+  return 4 * progress * (1 - progress) * 17;
 }
 
 // The catch freezes the current pose. Grab the torso even mid-somersault.
@@ -189,19 +203,37 @@ function riderGripHeight() {
   return t < 1.03 && crashStyle !== 'straight' ? 17 : 30;
 }
 
+// Outline excludes the motion marks, raised can and sleeve next to the head.
+const startledHead = new Path2D(
+  'M-27 -66 L-14 -91 L-3 -98 H58 V-37 L40 -31 L18 -16 L8 -11 H-14 L-27 -24 Z',
+);
 function drawBackside(t) {
   const roll = Math.min(t / stopTime, 1);
   const height = crashLift(t);
-  if (roll < 0.29) {
-    // The board catches, then the rider pitches back over his shoulder.
-    drawCrashCell(0, 12 * roll / 0.29, -42 - height, roll * 4.6, 0.24);
-  } else if (roll < 0.84) {
-    // The middle pose is already inverted. Rotate through its center.
-    drawCrashCell(1, 12, -44 - height, (roll - 0.59) * 5.7, 0.25);
+  // The board goes over the rider toward the camera. Use intact poses
+  // for the rear view and the face, with no sideways cartwheel or mirroring.
+  if (roll < 0.24) {
+    drawCrashCell(0, 0, -42 - height, 0.14 * roll, 0.24);
+  } else if (roll < 0.43 || (roll < 0.91 && !wipeoutFrames[2].naturalWidth)) {
+    drawCrashCell(1, 0, -44 - height, 0, 0.24);
+  } else if (roll < 0.91) {
+    const size = 132 + 12 * roll;
+    g.save();
+    g.translate(0, -39 - height);
+    g.rotate(0.14 - (roll - 0.43) * 0.55);
+    g.scale(size / 256, size / 256);
+    g.drawImage(wipeoutFrames[2], -128, -128);
+    // Rotate the entire startled head from takeoff as one piece. Keep
+    // the cap, eyes, nose and open mouth registered in the upright frame.
+    if (wipeoutFrames[0].naturalWidth) {
+      g.rotate(Math.PI);
+      g.clip(startledHead);
+      g.drawImage(wipeoutFrames[0], 119, 28, 86, 83, -27, -97, 84, 83);
+    }
+    g.restore();
   } else {
     const bounce = Math.sin(Math.PI * clamp((t - stopTime) / 0.22, 0, 1));
-    drawCrashCell(2, 12 * (1 - ease((t - stopTime) / 0.54)), -height - 8 * bounce,
-      (roll - 1) * 2.4 - bounce * 0.17, 0.25);
+    drawCrashCell(2, 0, -height - 7 * bounce, -bounce * 0.12, 0.25);
   }
 }
 
@@ -235,7 +267,7 @@ function drawWipeout(px, py) {
     const size = 129 + height * 0.6;
     const anchor = [0.86, 0.83, 0.79, 0.72, 0.7, 0.76][frame];
     g.save();
-    g.translate(-height * 0.45, -height);
+    g.translate(0, -height);
     if (frame === 1) g.rotate((t - 0.26) * 1.7);
     g.drawImage(image, -size / 2, -size * anchor, size, size);
     g.restore();
@@ -256,7 +288,7 @@ function drawWipeout(px, py) {
 
 function riderPose() {
   const px = sx(x),
-    py = P - air * 0.72;
+    py = riderY();
   if (air > 0) {
     // The middle flip crops contain overlapping faces. Rotate a single
     // unrotated tuck through the actual angle, including reverse flips.
