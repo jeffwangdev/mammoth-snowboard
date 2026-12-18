@@ -178,6 +178,51 @@
   add(world + 6, x + 50, 'ring');
   update(0.02);
   check(rings === 1, 'ring width');
+  // Every jump size sets a different airtime. Missing one leaves the rider grounded.
+  for (const kind of ['small', 'medium', 'large']) {
+    isolate(realRuns[0]);
+    add(6, x + parkJumps[kind].half + 5, 'ramp', { kind });
+    update(0.02);
+    check(air === 0, kind + ' catches a bypass');
+    add(world + 6, x, 'ramp', { kind });
+    update(0.02);
+    check(launchSpeed === parkJumps[kind].launch && air > 0, kind + ' has no launch');
+  }
+  check(parkJumps.small.launch < parkJumps.medium.launch && parkJumps.medium.launch < parkJumps.large.launch,
+    'distinct jump airtimes');
+  for (const kind of ['rail', 'box']) {
+    const profile = parkRails[kind];
+    isolate(realRuns[0]);
+    const grind = add(5, x + profile.half + 6, 'grind', { kind });
+    update(0.02);
+    check(grinding === grind && grind.used && riderY() === P - profile.lift, kind + ' ride-on capture');
+    while (grinding) update(0.02);
+    check(score > profile.points && score < profile.points + 30 && toast.includes('CLEAN GRIND'), kind + ' completion bonus');
+    update(0.02);
+    check(score < profile.points + 30, kind + ' duplicate bonus');
+    isolate(realRuns[0]);
+    add(5, x + profile.half + 30, 'grind', { kind });
+    update(0.02);
+    check(!grinding && !air && !crashes, kind + ' blocks the bypass');
+    add(world + 5, x, 'grind', { kind });
+    update(0.02);
+    check(grinding, kind + ' missing second entry');
+    jump();
+    check(!grinding && air > 0 && score < profile.points, kind + ' jump exit');
+  }
+  // Traverse a lane that would have been powder before widening.
+  isolate(realRuns[0]);
+  const oldHalf = (r.width + 465) / 2;
+  x = center(world) + oldHalf + 35;
+  update(0.02);
+  check(x < center(world) + width(world) / 2 && score > speed * 0.02 * 0.02, 'old bank now groomed');
+  // The layout exposes a park sequence even at the shortest route length.
+  start(realRuns[0]);
+  world = r.len / 0.14 - 1300;
+  populate();
+  check(parkLine.every(kind => objects.some(o => o.kind === kind)), 'Holiday park feature variety');
+  check(objects.filter(o => o.type === 'ramp' || o.type === 'grind')
+    .every(o => Math.abs(o.x - center(o.z)) < width(o.z) / 2 - 190), 'wide bypass around features');
   for (const route of realRuns) {
     isolate(route);
     check(width(550 * Math.PI) > W, 'trail narrower than screen');

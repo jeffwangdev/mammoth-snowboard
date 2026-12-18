@@ -7,14 +7,14 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <title>Adam's Dadchlelor Party Escape</title>
-    <link rel="stylesheet" href="style.css?v=29" />
+    <link rel="stylesheet" href="style.css?v=30" />
     <meta name="theme-color" content="#173d50" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="manifest.webmanifest" />
   </head>
   <body>
     <main>
-      <header><b>Adam's Dadchlelor Party Escape</b><small>MAMMOTH · V0.29</small></header>
+      <header><b>Adam's Dadchlelor Party Escape</b><small>MAMMOTH · V0.30</small></header>
       <section id="menu">
         <div class="menuTitle">
           <h1>Mammoth Mountain</h1>
@@ -79,25 +79,21 @@
         </p>
         <p>
           Drag and hold to carve. Release to ride straight. Tap to jump; swipe left/right for spins, up for
-          backflip, down for frontflip. Jump through gold rings and escape Babyzilla!
+          backflip, down for frontflip. Line up with ramps or ride onto rails and boxes. Jump through gold rings and escape Babyzilla!
         </p>
       </section>
       <section id="play" hidden>
         <div id="hud">
           <span id="score"></span><span id="speed"></span><span id="distance"></span><span id="best"></span>
+          <button id="pause" type="button" aria-label="Pause ride" title="Pause ride"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="2" width="4" height="14" rx="1" fill="currentColor" /><rect x="11" y="2" width="4" height="14" rx="1" fill="currentColor" /></svg></button>
         </div>
         <div id="stage">
-          <canvas id="canvas" width="600" height="760"></canvas>
+          <canvas id="canvas" width="600" height="760" tabindex="-1" aria-label="Snowboarding play area"></canvas>
           <div id="notice"></div>
           <div id="pursuit" hidden><span aria-hidden="true">◆</span> <span id="pursuitText"></span></div>
           <div id="routeHint"></div>
         </div>
         <div id="pad"><span id="padLabel">← Drag and hold to carve →</span><span id="edgeRail" aria-hidden="true"><i></i></span></div>
-        <nav id="runControls" aria-label="Ride controls">
-          <button id="jump">Jump</button><button id="grab">Frontflip</button
-          ><button id="tail">Backflip</button><button id="pause">Pause</button
-          ><button id="finish">Finish</button>
-        </nav>
       </section>
       <section id="results" hidden>
         <div class="ticket">
@@ -122,8 +118,8 @@
       <h2 id="pauseTitle">Run paused</h2>
       <p id="pauseNote"></p>
       <button id="resumeRun" autofocus>Resume ride</button>
-      <label class="handOption"><input id="jumpRight" type="checkbox" /> Jump button on right</label>
-      <button id="confirmFinish">End run &amp; save score</button>
+      <button id="finish" type="button">End run…</button>
+      <button id="confirmFinish" hidden>End run &amp; save score</button>
     </dialog>
     <dialog id="leaderboard" aria-labelledby="boardTitle">
       <div class="boardHead">
@@ -150,18 +146,18 @@
       <h3>Recent runs on this device</h3>
       <div id="recentRuns"></div>
     </dialog>
-    <script src="terrain/routes.js?v=29"></script>
-    <script src="terrain/play.js?v=29"></script>
-    <script src="babyzilla.js?v=29"></script>
-    <script src="chase.js?v=29"></script>
-    <script src="results.js?v=29"></script>
-    <script src="assets/alpine/backups.js?v=29"></script>
-    <script src="directional.js?v=29"></script>
-    <script src="sprites.js?v=29"></script>
-    <script src="terrain/lifts.js?v=29"></script>
-    <script src="firebase-config.js?v=29"></script>
-    <script src="firestore.js?v=29"></script>
-    <script src="game.js?v=29"></script>
-    <script src="leaderboard.js?v=29"></script>
+    <script src="terrain/routes.js?v=30"></script>
+    <script src="terrain/play.js?v=30"></script>
+    <script src="babyzilla.js?v=30"></script>
+    <script src="chase.js?v=30"></script>
+    <script src="results.js?v=30"></script>
+    <script src="assets/alpine/backups.js?v=30"></script>
+    <script src="directional.js?v=30"></script>
+    <script src="sprites.js?v=30"></script>
+    <script src="terrain/lifts.js?v=30"></script>
+    <script src="firebase-config.js?v=30"></script>
+    <script src="firestore.js?v=30"></script>
+    <script src="game.js?v=30"></script>
+    <script src="leaderboard.js?v=30"></script>
   </body>
 </html>

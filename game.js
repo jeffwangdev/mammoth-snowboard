@@ -71,25 +71,23 @@ function setText(id, value) {
   const el = $(id);
   if (el.textContent !== value) el.textContent = value;
 }
-function setJumpSide(right) {
-  const controls = $('runControls'),
-    jumpButton = $('jump');
-  if (right) controls.append(jumpButton);
-  else controls.prepend(jumpButton);
-  $('jumpRight').checked = right;
-}
-try {
-  setJumpSide(localStorage.getItem('mammoth-jump-right') === 'true');
-} catch {}
-$('jumpRight').onchange = (e) => {
-  setJumpSide(e.target.checked);
-  try { localStorage.setItem('mammoth-jump-right', String(e.target.checked)); } catch {}
+// Arcade terrain park. Each feature has a clear bypass and a distinct silhouette.
+const parkJumps = {
+  small: { label: 'SMALL JUMP', half: 42, depth: 23, launch: 294, ringAt: 0.57, color: '#16826f' },
+  medium: { label: 'MEDIUM JUMP', half: 55, depth: 30, launch: 350, ringAt: 0.72, color: '#186897' },
+  large: { label: 'BIG JUMP', half: 72, depth: 44, launch: 430, ringAt: 0.94, color: '#bf501c' },
 };
+const parkRails = {
+  box: { label: 'FUN BOX', half: 33, length: 130, lift: 8, points: 250, color: '#167a73' },
+  rail: { label: 'GRIND RAIL', half: 24, length: 170, lift: 15, points: 450, color: '#923571' },
+};
+const parkLine = ['small', 'rail', 'medium', 'box', 'large'];
+let parkSlot, grinding;
 function center(z) {
   return routeSample(z, 'offset');
 }
 function width(z) {
-  return (r.width + 465) * (0.9 + 0.1 * Math.cos(z / 550));
+  return (r.width + 690) * (0.9 + 0.1 * Math.cos(z / 550));
 }
 function sx(v) {
   return v - x + W / 2;
@@ -158,6 +156,8 @@ function start(t) {
   nextCrossing = 1400;
   nextLandmark = 180;
   next = 400;
+  parkSlot = 0;
+  grinding = null;
   objects = [];
   tracks = [];
   snow = [];
@@ -167,51 +167,72 @@ function start(t) {
   $('play').hidden = false;
   document.body.classList.add('playing');
   fitCamera();
-  $('pause').textContent = 'Pause';
+  c.focus({ preventScroll: true });
   $('routeHint').textContent = '';
   $('pursuit').hidden = true;
   msg(r.name);
   populate();
 }
-function add(z, x, type) {
-  objects.push({ z, x, type, used: false });
+function add(z, x, type, detail = {}) {
+  const object = { z, x, type, used: false, ...detail };
+  objects.push(object);
+  return object;
 }
 function populate() {
-  // On short screens, populate through the farthest candidate tower
-  // (930 ahead plus its cable offset and 170 px of clearance) first.
+  // Generate complete feature lanes ahead of the visible slope and lift crossings.
   while (next < world + Math.max(H - P + 440, 1130)) {
+    if (next > r.len / 0.14 - 205) break;
     if (atStation(next)) {
       next += 160;
       continue;
     }
-    let cc = center(next),
+    const cc = center(next),
       ww = width(next) / 2,
-      k = Math.random(),
-      type = k < 0.23 ? 'ramp' : k < 0.42 ? 'coin' : k < 0.65 ? 'skier' : k < 0.84 ? 'rock' : 'tree';
-    if (r.name === 'Holiday' && type === 'rock') type = 'ramp';
-    let xx = cc + rnd(-ww * 0.65, ww * 0.65);
-    if (type === 'coin' || type === 'ramp') {
-      let launch = next,
-        rz = launch + r.max * 0.65,
-        rx = center(rz) + rnd(-45, 45);
-      xx = clamp(rx, cc - ww * 0.45, cc + ww * 0.45);
-      add(launch, xx, 'ramp');
-      add(rz, rx, 'ring');
-      next = rz + 350;
-    } else add(next, xx, type);
+      k = Math.random();
+    const featureSlot = parkSlot % 2 === 0;
+    if (featureSlot) {
+      const index = parkSlot / 2;
+      const kind = parkLine[index % parkLine.length];
+      const ramp = parkJumps[kind];
+      const rail = parkRails[kind];
+      const end = next + (ramp ? r.max * ramp.ringAt : rail.length);
+      // Leave the McCoy fork and the finish clear, even when the launch itself is outside them.
+      const runout = end + (ramp ? (2 * ramp.launch / 370 * r.max * 1.2 - (end - next)) : r.max);
+      if (atStation(end) || atStation(runout) || runout > r.len / 0.14 - 140) {
+        next += 190;
+        continue;
+      }
+      // Start with an easy center jump; alternate short moves left and right thereafter.
+      const lane = index === 0 ? 0 : (index % 2 ? 1 : -1) * (kind === 'large' ? 115 : 85);
+      const xx = cc + lane;
+      if (ramp) {
+        add(next, xx, 'ramp', { kind });
+        add(end, xx, 'ring', { height: kind === 'large' ? 130 : 80 });
+        next = runout + 165;
+      } else {
+        add(next, xx, 'grind', { kind });
+        next = end + 310;
+      }
+    } else {
+      const type = k < 0.40 ? 'skier' : (k < 0.70 && r.name !== 'Holiday') ? 'rock' : 'tree';
+      const side = k < 0.2 || (k >= 0.4 && k < 0.7) ? -1 : 1;
+      add(next, cc + side * rnd(ww * 0.30, ww * 0.68), type);
+    }
+    parkSlot++;
     for (const side of [-1, 1]) {
       const z = next + rnd(-30, 30);
-      if (!atStation(z))
-        add(z, center(z) + side * (width(z) / 2 + rnd(35, 100)), 'tree');
+      if (!atStation(z)) add(z, center(z) + side * (width(z) / 2 + rnd(35, 100)), 'tree');
     }
-    next += r.gap * rnd(0.8, 1.25);
+    next += r.gap * (featureSlot ? rnd(0.53, 0.76) : rnd(0.70, 0.95));
   }
   placeLandmarks();
 }
-function jump(big = false) {
+function jump(profile) {
   if (state !== 'play' || air > 0 || inv > 0.35) return;
+  const railHop = !!grinding;
+  grinding = null;
   air = 1;
-  az = big ? 350 : 250;
+  az = profile?.launch ?? (railHop ? 215 : 250);
   launchSpeed = az;
   spin = goal = grab = points = flip = flipGoal = 0;
   grabUsed = false;
@@ -225,7 +246,15 @@ function jump(big = false) {
     p.ty = p.ly;
     p.used = false;
   }
-  msg(big ? 'BIG AIR!' : 'OLLIE');
+  msg(profile?.label ?? (railHop ? 'HOP OFF' : 'OLLIE'));
+}
+function startGrind(o) {
+  const profile = parkRails[o.kind];
+  // A flared ride-on entrance helps on touchscreens. Missing it is harmless.
+  if (air || inv > 0 || grinding || Math.abs(x - o.x) > profile.half + 14) return;
+  grinding = o;
+  vx = edge = 0;
+  msg(profile.label + ' · RIDING');
 }
 function trick(dx, dy) {
   if (state !== 'play' || air <= 0) return;
@@ -243,9 +272,6 @@ function trick(dx, dy) {
     points += 500;
     msg(dy < 0 ? 'BACKFLIP' : 'FRONTFLIP');
   }
-}
-function tweak() {
-  trick(0, -100);
 }
 function finish(complete) {
   if (!['play', 'pause', 'catch'].includes(state)) return;
@@ -384,7 +410,7 @@ function update(dt) {
   respite = Math.max(0, respite - dt);
   inv = Math.max(0, inv - dt);
   tt = Math.max(0, tt - dt);
-  let command = air > 0 || inv > recoveryTime - stopTime ? 0 : input;
+  let command = grinding || air > 0 || inv > recoveryTime - stopTime ? 0 : input;
   edge += (command - edge) * (1 - Math.exp(-dt * (command === 0 ? 11 : 8)));
   vx +=
     (edge * Math.min(320, 110 + speed * 0.58) - vx) *
@@ -395,7 +421,10 @@ function update(dt) {
     let safe = clamp(x, future - half * 0.65, future + half * 0.65);
     vx += (clamp((safe - x) * 3, -170, 170) - vx) * Math.min(1, dt * 5);
   }
-  x += vx * dt;
+  if (grinding) {
+    x += (grinding.x - x) * Math.min(1, dt * 18);
+    vx = 0;
+  } else x += vx * dt;
   let cc = center(world),
     ww = width(world) / 2;
   x = clamp(x, cc - ww - 155, cc + ww + 155);
@@ -408,7 +437,16 @@ function update(dt) {
   if (inv <= recoveryTime - stopTime)
     speed += (Math.max(45, wanted) - speed) * dt * (wanted < speed ? 2.1 : inv > 0 ? 2.45 : 3.25);
   topSpeed = Math.max(speed, topSpeed);
+  const previousWorld = world;
   world += speed * dt;
+  if (grinding) {
+    const profile = parkRails[grinding.kind];
+    if (world >= grinding.z + profile.length) {
+      grinding = null;
+      score += profile.points;
+      msg('CLEAN GRIND +' + profile.points);
+    }
+  }
   const before = d;
   d += speed * dt * 0.14;
   if (!chase && d >= r.len * 0.45) {
@@ -462,12 +500,18 @@ function update(dt) {
     if (o.eaten) continue;
     if (o.type === 'skier') moveSkier(o, dt);
     if (o.used) continue;
-    if (o.type === 'ramp' || o.type === 'ring') {
+    if (o.type === 'ramp' || o.type === 'grind') {
+      if (o.z <= previousWorld || o.z > world) continue;
+      o.used = true;
+      if (o.type === 'grind') startGrind(o);
+      else {
+        const profile = parkJumps[o.kind] || parkJumps.medium;
+        if (Math.abs(o.x - x) <= profile.half && !grinding) jump(profile);
+      }
+    } else if (o.type === 'ring') {
       if (Math.abs(o.z - world) >= Math.max(14, speed * dt + 5) || Math.abs(o.x - x) >= 55) continue;
-      if (o.type === 'ramp') {
-        o.used = true;
-        if (!air) jump(true);
-      } else if (air > 45 && air < 200) {
+      const height = o.height || 80;
+      if (air > height - 40 && air < height + 110) {
         o.used = true;
         rings++;
         points += 500;
@@ -479,7 +523,7 @@ function update(dt) {
     }
   }
   objects = objects.filter((o) => o.z - world > -P - 110);
-  if (!air) {
+  if (!air && !grinding) {
     tracks.push({ x, z: world });
     if (tracks.length > 220) tracks.shift();
     if (Math.abs(edge) > 0.12 || off)
@@ -500,8 +544,14 @@ function refreshRunHud() {
   setText('distance', Math.floor(Math.max(0, r.len - d)).toLocaleString() + ' M LEFT');
   setText('best', 'BEST ' + Math.max(best(), Math.floor(score)).toLocaleString());
   setText('routeHint', routeHint());
-  setText('notice', tt > 0 ? toast : Math.abs(x - center(world)) > width(world) / 2
-    ? 'DEEP SNOW · RETURN TO TRAIL' : legName(d));
+  const approaching = objects.find(o => !o.used && o.z > world && o.z < world + 320 &&
+    (o.type === 'ramp' || o.type === 'grind'));
+  const parkHint = approaching
+    ? (parkJumps[approaching.kind] || parkRails[approaching.kind] || parkJumps.medium).label + ' AHEAD'
+    : legName(d);
+  const bank = width(world) / 2 - Math.abs(x - center(world));
+  setText('notice', bank < 0 ? 'DEEP SNOW · RETURN TO TRAIL'
+    : tt > 0 ? toast : bank < 70 ? 'TRAIL EDGE · CARVE IN' : parkHint);
   const threat = $('pursuit');
   if (chase) {
     threat.hidden = false;
@@ -509,13 +559,13 @@ function refreshRunHud() {
     threat.classList.toggle('urgent', urgent);
     setText('pursuitText', (urgent ? 'CLOSE CALL · ' : 'BABYZILLA · ') + Math.round(gap * 0.14) + ' m back');
   }
-  setText('padLabel', air
+  setText('padLabel', grinding ? 'Tap to hop off' : air
     ? '↔ Spin · ↕ Flip'
     : Math.abs(input) < 0.05
-      ? '← Drag and hold to carve →'
+      ? 'Drag to carve · Tap to jump'
       : (input < 0 ? '◀ Left ' : 'Right ▶ ') + Math.round(Math.abs(input) * 100) + '%');
   const rail = $('edgeRail');
-  const indicator = String(air ? 0 : Math.round(input * 100));
+  const indicator = String(air || grinding ? 0 : Math.round(input * 100));
   if (rail.dataset.edge !== indicator) {
     rail.dataset.edge = indicator;
     rail.style.setProperty('--throttle', (50 + 0.43 * Number(indicator)) + '%');
@@ -549,10 +599,18 @@ function box(x, y, w, h, col) {
 }
 // Animation is deterministic and reads only the simulation clock. Obstacle
 // positions remain the collision anchors, including during gusts and turns.
+function parkLabel(label, y, color) {
+  g.font = '900 15px system-ui';
+  const half = g.measureText(label).width / 2 + 8;
+  box(-half, y - 18, half * 2, 22, color);
+  g.fillStyle = 'white';
+  g.textAlign = 'center';
+  g.fillText(label, 0, y - 2);
+}
 function obj(o) {
   const y = o.z - world + P,
     x = sx(o.x);
-  if (o === snack?.target || o.eaten || x < -90 || x > W + 90 || y < -100 || y > H + 145 || (o.used && o.type === 'ring')) return;
+  if (o === snack?.target || o.eaten || x < -120 || x > W + 120 || y < -210 || y > H + 145 || (o.used && o.type === 'ring')) return;
   const phase = o.z * 0.031;
   const wind = Math.sin(rideTime * 2.4 + phase * 0.08) + 0.4 * Math.sin(rideTime * 5 + phase);
   g.save();
@@ -560,7 +618,7 @@ function obj(o) {
   g.lineCap = 'round';
   switch (o.type) {
     case 'ring': {
-      g.translate(0, -80);
+      g.translate(0, -(o.height || 80) * 0.72);
       for (const [color, weight] of [
         ['#b76c22', 11],
         ['#ffc43c', 8],
@@ -680,48 +738,41 @@ function obj(o) {
         'white',
       );
       break;
-    case 'ramp':
-      oval(4, 12, 44, 12, '#92b7d4');
-      poly(
-        [
-          [-40, -30],
-          [40, -30],
-          [34, 22],
-          [-34, 22],
-        ],
-        '#a2cde5',
-      );
-      poly(
-        [
-          [-40, -30],
-          [40, -30],
-          [34, 5],
-          [-34, 5],
-        ],
-        'white',
-      );
+    case 'ramp': {
+      const { half, depth, label, color } = parkJumps[o.kind] || parkJumps.medium;
+      const lip = half * 0.92;
+      oval(4, 12, half + 4, 13, '#92b7d4');
+      poly([[-half, -depth], [half, -depth], [lip, 18], [-lip, 18]], '#a2cde5');
+      poly([[-half, -depth], [half, -depth], [lip, 0], [-lip, 0]], '#faffff');
+      line(-lip, 0, lip, 0, color, 5);
       for (const side of [-1, 1]) {
-        const pole = side * 39;
-        line(pole, -25, pole, -57, '#345269', 3);
-        const flap = Math.sin(rideTime * 11 + side + phase) * 3;
-        poly(
-          [
-            [pole, -57],
-            [pole + side * 18, -51 + flap],
-            [pole, -44],
-          ],
-          '#f06435',
-        );
-        line(pole, -54, pole + side * 7, -51 + flap * 0.4, '#ffcd72', 2);
+        const pole = side * half;
+        line(pole, -depth, pole, -depth - 26, '#345269', 3);
+        poly([[pole, -depth - 26], [pole + side * 14, -depth - 21], [pole, -depth - 15]], color);
       }
       for (let i = 0; i < 2; i++) {
-        const ty = -24 + 14 * i;
-        const color = o.used ? '#76aac6' : i === Math.floor(rideTime * 5) % 2 ? '#f06b32' : '#ffba55';
-        line(-15, ty, 0, ty + 8, color, 4);
-        line(0, ty + 8, 15, ty, color, 4);
+        const ty = -depth + 6 + 14 * i;
+        const paint = o.used ? '#76aac6' : color;
+        line(-15, ty, 0, ty + 8, paint, 4);
+        line(0, ty + 8, 15, ty, paint, 4);
       }
-      line(-32, 5, 32, 5, '#e78943', 5);
+      parkLabel(label, -depth - 14, color);
       break;
+    }
+    case 'grind': {
+      const { half, length, lift, label, color } = parkRails[o.kind];
+      const deck = o.kind === 'box' ? 23 : 6;
+      poly([[-half - 5, -27], [half + 5, -27], [deck, -lift + 4], [-deck, -lift + 4]], '#b2d9e9');
+      line(-deck - 2, -lift, -deck - 2, length - lift, '#30485e', 5);
+      line(deck + 2, -lift, deck + 2, length - lift, '#30485e', 5);
+      for (let z = 12; z < length; z += 31) line(-deck, z - lift + 5, deck, z - lift + 5, '#30485e', 4);
+      box(-deck, -lift, deck * 2, length, color);
+      line(-deck + 3, -lift, -deck + 3, length - lift, '#e1f7ff', 2);
+      line(deck - 2, -lift, deck - 2, length - lift, '#ffffff90', 2);
+      line(-half, -28, half, -28, color, 3);
+      parkLabel(label, -36, color);
+      break;
+    }
   }
   g.restore();
 }
@@ -731,13 +782,17 @@ const cableSlope = -0.282,
   towerHeight = 137,
   crossingInterval = 1830;
 let nextCrossing;
+function nearParkOrObject(o, z, tx, depth, lateral) {
+  const extra = o.type === 'grind' ? parkRails[o.kind].length : 0;
+  return z > o.z - depth && z < o.z + extra + depth && Math.abs(o.x - tx) < lateral;
+}
 function towerPosition(z, side) {
   // Keep a wide central lane, including through ramp/ring pairs.
   for (const fraction of [0.36, 0.43, 0.49, 0.3]) {
     const dx = side * width(z) * fraction;
     const base = z + cableSlope * dx;
     const tx = center(z) + dx;
-    if (objects.some((o) => Math.abs(o.z - base) < 170 && Math.abs(o.x - tx) < 95)) continue;
+    if (objects.some((o) => nearParkOrObject(o, base, tx, 170, 95))) continue;
     return { type: 'tower', x: tx, z: base, used: false };
   }
 }
@@ -823,7 +878,7 @@ function placeLandmarks() {
     const preferred = sign ? -1 : 1;
     for (const side of [preferred, -preferred]) {
       const tx = center(z) + side * 233;
-      if (objects.some((o) => Math.abs(o.z - z) < 120 && Math.abs(o.x - tx) < 96)) continue;
+      if (objects.some((o) => nearParkOrObject(o, z, tx, 120, 96))) continue;
       add(z, tx, sign ? 'sign' : 'groomer');
       break;
     }
@@ -916,7 +971,7 @@ function draw() {
   // on jumps too, even while the board is still approaching its base.
   const riderZ = world + crashSlide();
   const behindRider = (o) => {
-    if (o.z < riderZ) return true;
+    if (o === grinding || o.z < riderZ) return true;
     if (!hazardSize[o.type]) return false;
     return o.used || (air >= 20 && o.type !== 'tower' && o.z < riderZ + 45);
   };
@@ -927,7 +982,16 @@ function draw() {
     drawCrossings(feetY, true);
     for (const o of sorted) if (o.z >= babyZ && behindRider(o)) obj(o);
   }
-  if (state !== 'catch') adam();
+  if (state !== 'catch') {
+    adam();
+    if (grinding) {
+      const lift = parkRails[grinding.kind].lift;
+      for (let i = 0; i < 4; i++) {
+        const t = (rideTime * 8 + i / 4) % 1;
+        oval(W / 2 + (i - 1.5) * t * 16, P - lift - t * 35, 2.5 - t, 2, i % 2 ? '#ffd470' : '#f19745');
+      }
+    }
+  }
   for (const o of sorted) if (!behindRider(o)) obj(o);
   for (let p of snow) oval(sx(p.x), p.y, 3, 2, '#fff');
   if (state === 'catch') {
@@ -957,7 +1021,7 @@ function draw() {
     );
   }
 }
-function bind(el, tap) {
+function bind(el) {
   el.addEventListener('pointerdown', (e) => {
     if (state !== 'play' || (e.pointerType === 'mouse' && e.button !== 0)) return;
     e.preventDefault();
@@ -1010,17 +1074,14 @@ function bind(el, tap) {
         else input = keyboardEdge();
       }
     }
-    if (normal && tap && !p.moved && !p.air && performance.now() - p.time < 300) jump();
+    if (normal && !p.moved && !p.air && performance.now() - p.time < 300) jump();
   }
   el.addEventListener('pointerup', (e) => release(e, true));
   el.addEventListener('pointercancel', (e) => release(e, false));
   el.addEventListener('lostpointercapture', (e) => release(e, false));
 }
-bind(c, true);
-bind($('pad'), false);
-$('jump').onclick = () => jump();
-$('grab').onclick = () => trick(0, 100);
-$('tail').onclick = tweak;
+bind(c);
+bind($('pad'));
 function pauseRun(reason = 'manual') {
   if (state !== 'play' && state !== 'pause') return;
   state = 'pause';
@@ -1032,9 +1093,8 @@ function pauseRun(reason = 'manual') {
     ? 'Your current score will be saved.'
     : reason === 'away' ? 'You switched away. Resume when ready.' : r.name + ' · ' + Math.floor(score).toLocaleString() + ' pts');
   setText('resumeRun', ending ? 'Keep riding' : 'Resume ride');
-  $('jumpRight').closest('label').hidden = ending;
+  $('finish').hidden = ending;
   $('confirmFinish').hidden = !ending;
-  setText('pause', 'Resume');
   if (!pauseDialog.open) pauseDialog.showModal();
 }
 function resumeRun() {
@@ -1043,8 +1103,8 @@ function resumeRun() {
   pauseReason = '';
   state = 'play';
   last = 0;
-  setText('pause', 'Pause');
   if (pauseDialog.open) pauseDialog.close();
+  c.focus({ preventScroll: true });
 }
 $('pause').onclick = () => state === 'pause' ? resumeRun() : pauseRun();
 $('resumeRun').onclick = resumeRun;
@@ -1075,13 +1135,15 @@ document.addEventListener(
 );
 window.addEventListener('keydown', (e) => {
   if (state !== 'play') return;
-  if (['ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
+  if (['ArrowLeft', 'ArrowRight'].includes(e.key) || (e.key === ' ' && e.target !== $('pause'))) e.preventDefault();
   if (e.key === 'Escape') pauseRun();
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    if (air && !e.repeat) { trick(e.key === 'ArrowLeft' ? -100 : 100, 0); return; }
     if (!e.repeat) steeringKeys.add(e.key);
     if (steer === null) input = keyboardEdge();
   }
-  if (e.key === ' ' && !e.repeat) jump();
+  if (e.key === ' ' && !e.repeat && e.target !== $('pause')) jump();
+  if (!e.repeat && ['z', 'x'].includes(e.key.toLowerCase())) trick(0, e.key.toLowerCase() === 'z' ? -100 : 100);
 });
 window.addEventListener('keyup', (e) => {
   if (steeringKeys.delete(e.key) && steer === null) input = keyboardEdge();
