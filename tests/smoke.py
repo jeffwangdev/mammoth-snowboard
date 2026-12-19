@@ -94,7 +94,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     touch("touchCancel")
     assert ev("input===0 && steer===null && gestures.size===0 && air===0")
     page.tap("#canvas")
-    page.wait_for_function("air>0 && $('padLabel').textContent.includes('Spin')")
+    page.wait_for_function("air>0 && $('padLabel').textContent.includes('Flick to spin')")
     assert ev("r===realRuns[0]")
     ev("chase=true; gap=85; refreshRunHud()")
     assert page.locator("#pursuit").evaluate("(e) => e.classList.contains('urgent')")
@@ -115,8 +115,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     assert ev("state==='play' && $('results').hidden")
     end_run()
     assert ev("state==='done' && !pauseDialog.open")
-    # Short drags steer without a trick. Holding, releasing or cancelling
-    # must not carry the rider sideways, even after a carved takeoff.
+    # The same horizontal travel spins on a quick release or steers on hold.
     def launch():
         return ev("""() => {
             start(realRuns[0]); objects=[]; next=nextCrossing=nextLandmark=nextMammoth=Infinity;
@@ -126,26 +125,60 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     for side in [-1, 1]:
         origin = launch()
         touch("touchStart", [(1, px, py)])
-        page.wait_for_timeout(65)
+        touch("touchMove", [(1, px + side * 48, py)])
+        touch("touchEnd")
+        assert ev("Math.sign(goal)") == side and ev("spinCount === 1 && !flipGoal")
         assert ev("x") == origin
-        touch("touchMove", [(1, px + side * 20, py)])
-        page.wait_for_function("x !== takeoffX")
-        nudged = ev("x")
-        assert 0 < (nudged - origin) * side < 20 and ev("!goal && !flipGoal")
-        page.wait_for_timeout(90)
-        assert ev("x") == nudged
-        touch("touchMove", [(1, px - side * 110, py)])
-        page.wait_for_function("Math.abs(x - takeoffX) === maxAirShift")
-        assert ev("Math.sign(goal)") == -side
+
+        origin = launch()
+        touch("touchStart", [(1, px, py)])
+        touch("touchMove", [(1, px + side * 48, py)])
+        page.wait_for_function("([x0,side]) => (x - x0) * side > 5", arg=[origin, side])
+        assert ev("!goal && !flipGoal && !spinCount")
+        assert ev("Number($('edgeRail').dataset.edge)") == side * 100
+        held = ev("x")
+        # No new motion events. Steering must continue beyond the old 48px limit.
+        page.wait_for_function("([x0,side]) => (x - x0) * side > 52", arg=[held, side])
+        touch("touchMove", [(1, px, py)])
+        page.wait_for_function("heldAirInput() === 0")
+        centered = ev("x")
+        page.wait_for_timeout(75)
+        assert ev("x") == centered
+        touch("touchMove", [(1, px - side * 48, py)])
+        page.wait_for_function("([x0,side]) => (x0 - x) * side > 6", arg=[centered, side])
         touch("touchCancel" if side < 0 else "touchEnd")
         released = ev("x")
         page.wait_for_timeout(85)
-        assert ev("air > 0 && gestures.size === 0") and ev("x") == released
+        assert ev("air > 0 && !goal && !spinCount && gestures.size === 0") and ev("x") == released
+
+    # Cancelling a quick swipe cannot commit a trick. A light nudge stays precise.
+    origin = launch()
+    touch("touchStart", [(1, px, py)])
+    touch("touchMove", [(1, px + 48, py)])
+    touch("touchCancel")
+    assert ev("!goal && !spinCount") and ev("x") == origin
+    touch("touchStart", [(1, px, py)])
+    touch("touchMove", [(1, px + 20, py)])
+    touch("touchEnd")
+    assert 0 < ev("x") - origin < 20 and ev("!goal && !flipGoal")
     origin = launch()
     touch("touchStart", [(1, px, py)])
     touch("touchMove", [(1, px + 4, py - 55)])
     touch("touchEnd")
     assert ev("flipGoal < 0 && !goal") and ev("x") == origin
+    # A deliberate carve held over a ramp continues in air. Landing and
+    # lifting the finger must not produce a second jump or an accidental spin.
+    ev("start(realRuns[0]); objects=[]; next=nextCrossing=nextLandmark=nextMammoth=Infinity")
+    touch("touchStart", [(1, px, py)])
+    touch("touchMove", [(1, px + 48, py)])
+    page.wait_for_function("input === 1")
+    ev("add(world + 5, x, 'ramp', {kind:'small'})")
+    page.wait_for_function("air > 0 && heldAirInput() === 1")
+    origin = ev("x")
+    page.wait_for_function("x0 => x > x0 + 10", arg=origin)
+    page.wait_for_function("air === 0")
+    touch("touchEnd")
+    assert ev("!air && !spinCount && !input && !crashes && gestures.size === 0")
     # With real mobile touch events, tap off a rail and swipe a spin.
     ev("""() => {
         start(realRuns[0]); objects=[]; next=nextCrossing=nextLandmark=nextMammoth=Infinity;
@@ -158,7 +191,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     touch("touchStart", [(1, px, py)])
     touch("touchMove", [(1, px + 48, py)])
     touch("touchEnd")
-    assert ev("x") > origin
+    assert ev("x") == origin and ev("spinCount === 1")
     page.wait_for_function("landings===1 && toast==='GRIND COMBO +500'")
     end_run()
     page.reload()

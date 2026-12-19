@@ -33,7 +33,6 @@ let chase = false,
   caught = false,
   rings = 0,
   grabStyle = 0,
-  takeoffX,
   spinCount = 0;
 let records = {};
 try {
@@ -281,16 +280,16 @@ function jump(profile) {
   spin = goal = grab = points = flip = flipGoal = 0;
   grabUsed = false;
   spinCount = 0;
-  takeoffX = x;
-  vx = input = 0;
-  steer = null;
-  for (let p of gestures.values()) {
+  for (const [id, p] of gestures) {
     p.air = true;
-    p.nudging = false;
+    // A finger still holding a carve can keep steering over a ramp.
+    p.takeoffInput = id === steer ? input : 0;
     p.tx = p.lx;
     p.ty = p.ly;
     p.used = false;
   }
+  vx = input = 0;
+  steer = null;
   msg(profile?.label ?? (railHop
     ? (exit?.earned ? 'HOP OFF · GRIND +' + exit.earned : 'HOP OFF')
     : 'OLLIE'));
@@ -509,7 +508,9 @@ function update(dt) {
   if (grinding) {
     x += (grinding.x - x) * Math.min(1, dt * 18);
     vx = 0;
-  } else if (!air) {
+  } else if (air) {
+    x += heldAirInput() * airSteerSpeed * dt;
+  } else {
     vx += (edge * across - vx) * (1 - Math.exp(-dt * (command === 0 ? 14 : 8)));
     x += vx * dt;
   }
@@ -660,12 +661,12 @@ function refreshRunHud() {
     setText('pursuitText', (urgent ? 'CLOSE CALL · ' : 'BABYZILLA · ') + Math.round(gap * 0.14) + ' m back');
   }
   setText('padLabel', grinding ? 'Tap to hop off · +' + grinding.earned : air
-    ? '↔ Steer / Spin · ↕ Flip'
+    ? 'Hold to steer · Flick to spin · ↕ Flip'
     : Math.abs(input) < 0.05
       ? 'Drag to carve · Tap to jump'
       : (input < 0 ? '◀ Left ' : 'Right ▶ ') + Math.round(Math.abs(input) * 100) + '%');
   const rail = $('edgeRail');
-  const indicator = String(air || grinding ? 0 : Math.round(input * 100));
+  const indicator = String(Math.round((air ? heldAirInput() : grinding ? 0 : input) * 100));
   if (rail.dataset.edge !== indicator) {
     rail.dataset.edge = indicator;
     rail.style.setProperty('--throttle', (50 + 0.43 * Number(indicator)) + '%');
@@ -1129,17 +1130,26 @@ function draw() {
     );
   }
 }
-// Displacement follows horizontal finger travel, never time held or spin
-// progress. Limit each side to less than the reach of a centered ring.
-const maxAirShift = 48;
-function steerInAir(p, dx, dy, tx, ty) {
-  if (Math.abs(dx) <= Math.abs(dy)) return;
-  if (!p.nudging) {
-    if (Math.abs(tx) <= 6 || Math.abs(tx) <= Math.abs(ty)) return;
-    p.nudging = true;
-    dx = tx;
+// Wait for release before committing a spin. A sideways drag held past
+// this window steers every physics step, even without more pointer events.
+const flickMs = 180, trickDistance = 26, dragDistance = 44, airSteerSpeed = 110;
+function heldAirInput() {
+  const now = performance.now();
+  for (const p of gestures.values()) {
+    if (p.used || now - p.time < flickMs) continue;
+    const dx = p.lx - p.tx + p.takeoffInput * dragDistance;
+    if (Math.abs(dx) > Math.max(6, Math.abs(p.ly - p.ty)))
+      return clamp(dx / dragDistance, -1, 1);
   }
-  x = clamp(x + dx * 0.65, takeoffX - maxAirShift, takeoffX + maxAirShift);
+  return 0;
+}
+
+function finishAirSwipe(p, e) {
+  if (p.used || performance.now() - p.time >= flickMs) return;
+  const dx = e.clientX - p.tx, dy = e.clientY - p.ty;
+  if (Math.abs(dx) <= Math.abs(dy)) return;
+  if (Math.abs(dx) > trickDistance) trick(dx, dy);
+  else if (Math.abs(dx) > 6) x += dx * 0.65;
 }
 
 function bind(el) {
@@ -1155,7 +1165,7 @@ function bind(el) {
       tx: e.clientX,
       ty: e.clientY,
       air: air > 0,
-      nudging: false,
+      takeoffInput: 0,
       used: false,
       moved: false,
       time: performance.now(),
@@ -1174,12 +1184,11 @@ function bind(el) {
     if (air) {
       const tx = e.clientX - p.tx,
         ty = e.clientY - p.ty;
-      steerInAir(p, dx, e.clientY - p.ly, tx, ty);
-      if (!p.used && Math.hypot(tx, ty) > 26) {
+      if (!p.used && Math.abs(ty) >= Math.abs(tx) && Math.hypot(tx, ty) > trickDistance) {
         trick(tx, ty);
         p.used = true;
       }
-    } else if (steer === e.pointerId) input = clamp(input + dx / 44, -1, 1);
+    } else if (steer === e.pointerId) input = clamp(input + dx / dragDistance, -1, 1);
     p.lx = e.clientX;
     p.ly = e.clientY;
   });
@@ -1187,6 +1196,7 @@ function bind(el) {
     let p = gestures.get(e.pointerId);
     if (!p) return;
     gestures.delete(e.pointerId);
+    if (normal && air) finishAirSwipe(p, e);
     if (steer === e.pointerId) {
       steer = null;
       input = 0;

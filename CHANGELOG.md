@@ -1,5 +1,10 @@
 # Changelog
 
+## V0.37 — Flick to spin, hold to steer
+
+- Flick sideways in the air and lift your finger to spin. Drag and hold to keep moving sideways until you release or land. Slide back through center to change direction.
+- Holding a carve over a ramp keeps the rider steering in the air. The steering indicator now shows the held direction during jumps.
+
 ## V0.36 — Wider mountain view and midair steering
 
 - The mountain view is zoomed out 15%. The route map, stats and touch controls retain their screen sizes.
