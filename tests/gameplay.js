@@ -379,9 +379,30 @@
     check(!grinding && !grindTrick && !grindExitUntil && !points && score === prior,
       kind + ' crash must keep earned grind points but clear the pending bonus');
   }
+  // Hold the same edge on flat snow to isolate the full-swipe response.
+  const flat = { ...realRuns[0], line: realRuns[0].line.map(p =>
+    ({ ...p, sideways: 0, offset: 300, pace: 1 })) };
+  for (const side of [-1, 1]) {
+    for (const amount of [0.5, 1]) {
+      isolate(flat);
+      speed = r.max;
+      input = side * amount;
+      for (let i = 0; i < 55; i++) update(0.02);
+      const slope = side * vx / speed;
+      if (amount === 1) {
+        check(slope > 1.5 && speed < 0.59 * r.max, 'full carve should cut across the slope');
+      } else {
+        check(slope > 0.4 && slope < 0.55 && speed > 0.8 * r.max, 'ordinary carve response');
+      }
+      input = 0;
+      const turningSpeed = speed;
+      for (let i = 0; i < 25; i++) update(0.02);
+      check(Math.abs(vx) < 10 && speed > turningSpeed, 'release should straighten and accelerate');
+    }
+  }
   // Traverse a lane that would have been powder before widening.
   isolate(realRuns[0]);
-  const oldHalf = (r.width + 465) / 2;
+  const oldHalf = (r.width + 690) / 2;
   x = center(world) + oldHalf + 35;
   update(0.02);
   check(x < center(world) + width(world) / 2 && score > speed * 0.02 * 0.02, 'old bank now groomed');
@@ -415,7 +436,21 @@
   for (const route of realRuns) {
     isolate(route);
     const oldMax = courses[realRuns.indexOf(route)][4];
-    check(Math.abs(route.max / oldMax - 1.4) < 1e-9, 'cruising speed');
+    check(Math.abs(route.max / (oldMax * 1.4) - 0.9) < 1e-9, '10% slower cruising speed');
+    for (const z of [0, 275 * Math.PI, 550 * Math.PI]) {
+      const priorWidth = (route.width + 690) * (0.9 + 0.1 * Math.cos(z / 550));
+      check(Math.abs(width(z) / priorWidth - 1.15) < 1e-9, '15% wider trail');
+    }
+    speed = topSpeed = route.max;
+    refreshRunHud();
+    const mph = Math.round(oldMax * 0.16);
+    check($('speed').textContent === mph + ' MPH' && snapshotRun(false).topMph === mph,
+      'original MPH scale on HUD and recap');
+    speed = 0;
+    refreshRunHud();
+    check($('speed').textContent === '0 MPH' && snapshotRun(false).topMph === mph,
+      'peak speed after braking');
+    isolate(route);
     check(Math.abs(route.finishZ * route.metersPerPixel - route.len) < 1e-6, 'mapped finish distance');
     check(route.line.every(p => Math.abs(p.sideways) < 0.8), 'excessive turn angle');
     const segment = route.step / route.metersPerPixel;

@@ -116,7 +116,7 @@ function center(z) {
   return routeSample(z, 'offset');
 }
 function width(z) {
-  return (r.width + 690) * (0.9 + 0.1 * Math.cos(z / 550));
+  return (r.width + 690) * 1.15 * (0.9 + 0.1 * Math.cos(z / 550));
 }
 function sx(v) {
   return v - x + W / 2;
@@ -244,7 +244,7 @@ function populate() {
       if (ramp) {
         add(next, xx, 'ramp', { kind });
         add(end, xx, 'ring', { height: ring.height, rampZ: next });
-        next = runout;
+        next = runout + 120;
       } else {
         add(next, xx, 'grind', { kind });
         next = end + 100;
@@ -496,9 +496,15 @@ function update(dt) {
   tt = Math.max(0, tt - dt);
   let command = grinding || air > 0 || inv > recoveryTime - stopTime ? 0 : input;
   edge += (command - edge) * (1 - Math.exp(-dt * (command === 0 ? 11 : 8)));
-  // Lateral speed rises 25% so tight turns take a little more lead.
+  // Ease into a cross-slope carve in the last quarter of a ground swipe.
+  // Base its lateral speed on the slope so braking doesn't cancel the turn.
+  const turn = Math.abs(edge);
+  const carve = air || grinding ? 0 : ease((turn - 0.75) / 0.25);
+  const cruise = r.max * routeSample(world, 'pace');
+  const lateral = Math.min(400, 140 + speed * 0.58);
+  const across = lateral + (Math.min(550, cruise * 0.9) - lateral) * carve;
   vx +=
-    (edge * Math.min(400, 140 + speed * 0.58) - vx) *
+    (edge * across - vx) *
     (1 - Math.exp(-dt * (air > 0 ? 1.4 : command === 0 ? 14 : 8)));
   if (air > 0) {
     let future = center(world + speed * 0.35),
@@ -515,9 +521,8 @@ function update(dt) {
   x = clamp(x, cc - ww - 155, cc + ww + 155);
   let off = Math.abs(x - cc) > ww;
   const wanted =
-    r.max *
-    routeSample(world, 'pace') *
-    (1 - 0.35 * Math.abs(edge)) *
+    cruise *
+    (1 - 0.35 * turn - 0.17 * carve) *
     (off && air < 10 ? 0.45 : 1);
   if (inv <= recoveryTime - stopTime)
     speed += (Math.max(45, wanted) - speed) * dt * (wanted < speed ? 2.1 : inv > 0 ? 2.45 : 3.25);
@@ -632,7 +637,7 @@ function update(dt) {
 }
 function refreshRunHud() {
   setText('score', 'SCORE ' + Math.floor(score).toLocaleString());
-  setText('speed', Math.round(speed * 0.16) + ' MPH');
+  setText('speed', riderMph(speed) + ' MPH');
   setText('distance', Math.floor(Math.max(0, r.len - d)).toLocaleString() + ' M LEFT');
   setText('best', 'BEST ' + Math.max(best(), Math.floor(score)).toLocaleString());
   setText('routeHint', routeHint());

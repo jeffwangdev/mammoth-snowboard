@@ -1,5 +1,11 @@
 # Changelog
 
+## V0.35 — Wider slopes and sharper carves
+
+- The groomed trail is 15% wider on every run. Cruising speed is 10% lower. The two Road Runner routes still take about five minutes on a clean ride.
+- Hold a full swipe to cut farther across the slope and give up some downhill speed. Release to straighten and accelerate.
+- Current and peak MPH use the original speed scale. New run summaries and shared scores use the same conversion. Previously saved runs stay unchanged.
+
 ## V0.34 — Faster rides and more park features
 
 - Cruising speed is up 5% across all 13 routes. Course lengths and turns stay the same.

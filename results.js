@@ -6,7 +6,7 @@ function snapshotRun(complete) {
     score: Math.floor(score),
     distanceM: Math.round(Math.min(r.len, d)),
     timeMs: Math.floor(rideTime * 1000),
-    topMph: Math.round(topSpeed * 0.16),
+    topMph: riderMph(topSpeed),
     landings,
     rings,
     wipeouts: crashes,

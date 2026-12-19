@@ -50,7 +50,7 @@ def rider(browser, url, name):
 def finish(page, points):
     page.evaluate("""points => {
       start(realRuns.find(t => t.name === 'Holiday'));
-      score = points; d = 123; rideTime = 6.54; topSpeed = 400;
+      score = points; d = 123; rideTime = 6.54; topSpeed = 400 * speedScale;
       rings = 3; landings = 2; crashes = 1; skierMeals = 2; mammothMeals = 1;
       finish(false); finish(false);
     }""", points)

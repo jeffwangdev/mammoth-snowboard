@@ -1,6 +1,11 @@
 // Keep course geometry independent of speed so a faster ride covers the same snow.
-const speedScale = 1.4;
+const speedScale = 1.26;
 const baseMetersPerPixel = 0.02625;
+
+// Report MPH on the original scale even as the game pace changes.
+function riderMph(downhillSpeed) {
+  return Math.round(downhillSpeed / speedScale * 0.16);
+}
 
 // Lift pin, itinerary, destination, rating, speed, width, spacing, length scale.
 // The two Road Runner options are tuned independently for five-minute rides.
@@ -8,7 +13,7 @@ const baseMetersPerPixel = 0.02625;
 const courses = [
   ['8', ['Holiday'], 'Trail end', '🟢', 390, 460, 400],
   ['3', ['St. Anton'], 'Main Lodge', '🔵', 465, 398, 337],
-  ['P', ['Upper Road Runner'], 'Lower Road Runner junction', '🔵', 425, 354, 390, 0.97],
+  ['P', ['Upper Road Runner'], 'Lower Road Runner junction', '🔵', 425, 354, 390, 0.925],
   ['23', ['Cornice Bowl', 'Saddle Bowl', 'McCoy', 'Stump Alley'], 'The Mill', '◆', 480, 380, 355],
   ['P', ['Climax', 'Christmas Bowl', 'McCoy', 'Stump Alley'], 'The Mill', '◆◆', 505, 355, 340],
   [
@@ -19,7 +24,7 @@ const courses = [
     425,
     370,
     390,
-    0.635,
+    0.605,
   ],
   ['3', ['Center Bowl', 'McCoy', 'Stump Alley'], 'The Mill', '🔵', 445, 400, 365],
   ['16', ['Follow Me', 'Hully Gully'], 'Canyon Lodge', '🔵', 445, 390, 360],
