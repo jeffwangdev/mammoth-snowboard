@@ -21,7 +21,10 @@ const biteReady = Promise.all(Object.entries(biteFiles).map(async ([name, file])
 
 function babyY() {
   // Start the bow tie 150 px above the canvas, clear of both boots.
-  const target = P - clamp(60 + gap * 0.32, 114, P - 185);
+  // Keep closing on screen all the way to the grab. Follow the rider's
+  // downhill slide on an unprotected fall so the hands still meet the torso.
+  const slide = protectedFall ? 0 : crashSlide() * ease((220 - gap) / 100);
+  const target = P + slide - Math.min(100 + gap * 0.235, P - 185);
   return target - (target + 150) * sprintRemaining();
 }
 
@@ -52,8 +55,16 @@ function inReach(point, side) {
 
 function grabAttempt(target) {
   const point = targetPoint(target);
-  const side = Math.abs(point.x) < 42 ? 0 : Math.sign(point.x);
-  if (target.type !== 'rider' && !inReach(point, side)) return null;
+  let side = Math.abs(point.x) < 42 ? 0 : Math.sign(point.x);
+  if (target.type === 'rider') {
+    // A jump can project Adam over her on screen while he's still well
+    // downhill. Require both the snow-plane distance and torso to be in range.
+    const depth = Math.max(P + crashSlide() - 26 - babyY(), Math.abs(point.y));
+    if (Math.hypot(Math.abs(point.x) + shoulder, depth) > grabRange) {
+      side = Math.sign(point.x);
+      if (!side || Math.hypot(point.x - side * shoulder, depth) > grabRange) return null;
+    }
+  } else if (!inReach(point, side)) return null;
   return { target, side, mammoth: target.type === 'mammoth', age: 0, grip: null };
 }
 

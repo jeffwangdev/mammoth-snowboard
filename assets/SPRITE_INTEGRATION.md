@@ -51,3 +51,7 @@ The backside tumble uses the first two rear poses in stances.webp, then the inve
 ## V0.28
 
 GPT Image used the supplied doll reference and the original four-expression infant artwork to create doll.webp. The 1254 × 1254 transparent sheet contains the chase, open mouth, bite and giggle in reading order. All four 627 px cells share the open mouth anchor at (317, 508). The clenched teeth sit four display pixels higher. The recap still crops the lower-right cell. The jointed snowsuit, bow tie, hands and boots are drawn in babyzilla.js.
+
+## V0.39
+
+GPT Image generated the skier fall from alpine/skier.png and the board tap from alpine/center.png, air.png and left2.png. Both WebP sheets in assets/alpine use transparent 384-pixel cells. The two-by-two sprawl sheet progresses from upright to face-down in reading order. Rotate the prone pose so the helmet leads the slide. The horizontal stomp strip plays cells 1, 0, 2 for contact, compression and recoil. If a sheet fails to load, the original skier or rider pose stays available.

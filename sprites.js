@@ -290,6 +290,16 @@ function riderPose() {
   const px = sx(x),
     py = riderY();
   if (air > 0) {
+    const stomp = rideTime - stompTime;
+    const sheet = alpine.get('stomp');
+    if (stomp < 0.28 && sheet) {
+      // Extend the board, absorb the tap, then pull the knees back up.
+      const frame = reducedFX.matches || stomp < 0.09 ? 1 : stomp < 0.16 ? 0 : 2;
+      const lift = reducedFX.matches ? 0 : 10 * Math.sin(Math.PI * stomp / 0.28);
+      g.drawImage(sheet, frame * 384, 0, 384, 384, px - [64, 60, 52][frame],
+        py - [91, 84, 86][frame] - lift, 120, 120);
+      return true;
+    }
     // The middle flip crops contain overlapping faces. Rotate a single
     // unrotated tuck through the actual angle, including reverse flips.
     if (flip !== flipGoal && spin === goal) {

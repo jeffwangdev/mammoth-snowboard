@@ -1,6 +1,6 @@
 # Gameplay quick reference
 
-V0.38 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
+V0.39 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
 
 | Area | Source | Behavior |
 | --- | --- | --- |
@@ -16,10 +16,11 @@ V0.38 runs as classic scripts in the order listed at the end of index.html. Edit
 
 - style.css scales the portrait menu and recap by viewport width and height. A phone in desktop mode may report a 980 CSS pixel layout. The map and recap must use that width. Test against the wide portrait sizes in tests/smoke.py.
 - At 45% of the run the pursuit starts with the usual 380-pixel lead. Babyzilla’s bow tie starts 150 pixels above the canvas. Her sprint eases into the current gap over 0.8 seconds of play time. Her feet determine the depth of the cable and obstacle layers throughout. She waits until the sprint ends before reaching for skiers or mammoths.
+- The close-call warning starts below 220 gap units. Babyzilla tracks turns faster as she closes. A rider catch needs both the downhill separation and the visible torso within the 108-pixel shoulder reach. At center this occurs at roughly 114 gap units. When only one hand can reach, she swipes with it. Isolated falls preserve up to 160 gap units during recovery without increasing an existing lead. A second crash within six seconds is unprotected.
 - The hand closes after 0.14 seconds. A skier or mammoth must have passed Adam by at least 16 downhill pixels and be within 108 pixels of the chosen shoulder at both approach and contact. Targets within 42 pixels of center must be reachable by both hands. The grip uses the current skier pose or mammoth jump and sway.
 - Her sleeves extend up to 74 pixels. She leans into longer grabs while keeping the 108-pixel range. The cable and cabins share a layer. It moves behind the rider as the board clears the span at his lateral position, then behind Babyzilla as her feet clear it in her lane. A jump uses the board’s position on the snow for this comparison.
 - Babyzilla releases at 0.41 seconds, bites at 0.76 seconds and finishes giggling at 1.27 seconds. A new grab can start 0.16 seconds after the bite. The rider catch freezes play and stretches the sequence to 1.70 seconds. Reduced motion suppresses the zoom, spin, recoil and flying droplets.
-- V0.37 keeps the V0.21 run format and ruleset 1 for shared scores.
+- V0.39 keeps the V0.21 run format and ruleset 1 for shared scores.
 
 ## Camera and trail
 
@@ -57,9 +58,11 @@ For other obstacles, airborne checks and browsers that block canvas reads, the g
 
 Signs and groomers alternate every 1525 pixels starting at 180. Lift crossings use the same spacing. Mammoths appear every 3050 pixels where a lane is clear. Each gets a fixed position on a clear side of the trail, away from the station and finish. The drawing and hit test use the same object. A struck obstacle draws behind the rider during the tumble.
 
-A missing obstacle sprite cannot cause a crash. Rocks are drawn directly. At 20 units of air or higher only towers and decks above the board remain solid. Ramp chevrons point down the screen toward the landing. Ramps use their drawn width and rings have a 55-pixel horizontal reach. Forest layers and lodge artwork are decorative.
+A missing obstacle sprite cannot cause a crash. Rocks are drawn directly. At 20 units of air or higher the rider clears ordinary ground collisions. Tower shafts remain solid up to their rollers. Ramp chevrons point down the screen toward the landing. Ramps use their drawn width and rings have a 55-pixel horizontal reach. Forest layers and lodge artwork are decorative.
 
-impacts.js uses the ride clock for collision reactions. Struck trees shake and drop clumps of snow. Skiers skid away and shout, then become available for grabs again after standing up at 0.88 seconds. Exploded mammoths cannot be grabbed. Reduced motion limits tumbling, shaking and particles.
+An airborne board can tap a visible top. `boardTouchesTop` tests the board nose against a narrower top surface from 14 pixels below to 4 above its height. Leaning helmets, swaying mammoths and varying tree heights follow the drawn poses. A descending board crossing a rail or box deck can tap it too. A tap consumes the obstacle once, plays its reaction, and lifts the board with a minimum upward speed of 48. Steering and pending trick points continue. Starting another trick takes priority over the 0.28-second tap animation.
+
+impacts.js uses the ride clock for collision reactions. Struck trees shake and drop clumps of snow. Skiers fall prone and slide downhill along the combined approach and contact direction. They shout and become available for grabs again after standing up at 0.88 seconds. Exploded mammoths cannot be grabbed. Reduced motion shortens the slide, holds the board contact pose and limits shaking and particles.
 
 ## Terrain park
 

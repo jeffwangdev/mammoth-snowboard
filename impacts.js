@@ -4,11 +4,22 @@
 // stops while paused and a fresh run discards the obstacle and its effect.
 const skierFallTime = 0.88;
 
-function hitObstacle(o) {
+let stompTime = -Infinity;
+
+function hitObstacle(o, stomp = false) {
   o.used = true;
   const side = Math.sign(o.x - x) || Math.sign(edge) || 1;
   if (o.type === 'skier') {
-    o.hit = { time: rideTime, side, startX: o.x, image: obstacleArt(o) };
+    // Blend the approach velocity with the side of contact. A centered
+    // downhill hit sends the skier straight ahead, with no arbitrary bias.
+    const lateral = air ? heldAirInput() * airSteerSpeed : vx;
+    const approach = Math.atan2(lateral, Math.max(1, speed));
+    const angle = clamp(approach + clamp((o.x - x) / 19, -1, 1), -1.35, 1.35);
+    const slide = reducedFX.matches ? 36 : 94;
+    o.hit = {
+      time: rideTime, angle, side: Math.sign(angle) || 1, startX: o.x, startZ: o.z,
+      dx: Math.sin(angle) * slide, dz: Math.cos(angle) * slide, image: obstacleArt(o),
+    };
   } else if (o.type === 'mammoth') {
     const pose = mammothPose(o);
     o.hit = { time: rideTime, offset: pose.x - sx(o.x), jump: pose.jump };
@@ -16,28 +27,39 @@ function hitObstacle(o) {
     o.hit = { time: rideTime, side };
   }
   if (snack?.target === o) snack = null;
-  crash();
+  if (stomp) {
+    // A small pop off the top, without resetting steering or pending tricks.
+    stompTime = rideTime;
+    az = Math.max(az, 48);
+  } else crash();
 }
 
 function slideSkier(o) {
-  const { startX, side, time } = o.hit;
+  const { startX, startZ, dx, dz, time } = o.hit;
   const t = clamp((rideTime - time) / 0.56, 0, 1);
-  o.x = startX + side * (1 - (1 - t) ** 2) * (reducedFX.matches ? 28 : 65);
+  const travel = 1 - (1 - t) ** 2;
+  o.x = startX + dx * travel;
+  o.z = startZ + dz * travel;
 }
 
 function drawAngrySkier(o) {
-  const { time, side, image } = o.hit;
+  const { time, side, angle, image } = o.hit;
   const age = rideTime - time;
-  const tumble = clamp(age / 0.38, 0, 1);
-  const rise = clamp((skierFallTime - age) / 0.25, 0, 1);
-  const down = (1 - (1 - tumble) ** 2) * rise;
-  const hop = reducedFX.matches ? 0 : 33 * Math.sin(Math.PI * tumble);
-  oval(4, 4, 19 + 13 * down, 6, '#709cb877');
+  const down = ease(age / 0.23) * ease((skierFallTime - age) / 0.25);
+  const sheet = alpine.get('sprawl');
+  oval(4, 4, 19 + 13 * down, 6 + 9 * down, '#709cb877');
   g.save();
-  g.translate(0, -14 + down * 10 - hop);
-  g.rotate(side * (down * 1.5 + (reducedFX.matches ? 0 : Math.PI * 2 * tumble)));
-  g.translate(0, 14);
-  g.drawImage(image, ...contactRects.skier);
+  g.translate(0, -14 + down * 14);
+  // Rotate the prone pose in the snow plane so the helmet leads the slide.
+  g.rotate(-angle * down);
+  if (sheet && age < skierFallTime) {
+    const frame = down < 0.14 ? 0 : down < 0.45 ? 1 : down < 0.84 ? 2 : 3;
+    const size = [72, 76, 78, 78][frame];
+    g.drawImage(sheet, frame % 2 * 384, Math.floor(frame / 2) * 384, 384, 384,
+      -size / 2, -size / 2, size, size);
+  } else {
+    g.drawImage(image, -39, -39, 78, 78);
+  }
   g.restore();
   if (age < 0.3 || age >= 1.65) return;
   // An angry comic balloon sticks with the skier as they get back up.

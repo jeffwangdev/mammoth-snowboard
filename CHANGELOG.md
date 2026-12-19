@@ -1,5 +1,11 @@
 # Changelog
 
+## V0.39 — Board taps and skier sprawls
+
+- Skim an obstacle top in the air to stomp the board and pop off. The obstacle still reacts and pending trick points carry through to landing.
+- Skiers now fall forward with arms and skis spread, slide in the direction of impact and get back up angry.
+- Babyzilla closes the last stretch of the chase and grabs when her hands can reach the rider. An isolated wipeout still gives you time to get back up.
+
 ## V0.38 — Carve through touchdown
 
 - Hold a sideways drag through landing to keep carving in the same direction. A partial drag carries into a gentler turn. Release to ride straight.

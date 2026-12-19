@@ -25,17 +25,21 @@ function sprintRemaining() {
 }
 
 function updateChase(dt) {
-  babyX += (x - babyX) * Math.min(1, dt * 2);
+  // Track a hard traverse more closely on the final approach.
+  const tracking = 2 + 4 * ease((220 - gap) / 140);
+  babyX += (x - babyX) * Math.min(1, dt * tracking);
   // Close faster on long turns. Clean riding still lets Adam pull away.
   const rate = r.icon === '🟢' ? 0.69 : 0.75;
   const pursuit =
     r.max * (rate + (0.055 * gap) / 540) * (inv <= 0 ? routeSample(world, 'pursuit') : 1);
   const floor = protectedFall && inv > 0 ? rescueGap : 0;
   gap = clamp(gap + (speed - pursuit) * dt / speedScale, floor, 540);
-  if (gap < 30) {
+  if (sprintRemaining() || (protectedFall && inv > 0)) return false;
+  const attempt = grabAttempt({ type: 'rider' });
+  if (attempt) {
     caught = true;
     if (biteArt.girl || artwork.has('catch')) {
-      snack = grabAttempt({ type: 'rider' });
+      snack = attempt;
       $('notice').textContent = '';
       $('routeHint').textContent = '';
       state = 'catch';
@@ -57,7 +61,8 @@ function crash() {
   // One isolated fall gets room to stand back up. Never increase the
   // current lead, and don't shield a string of crashes.
   protectedFall = respite <= 0;
-  rescueGap = chase ? Math.min(62, gap) : 62;
+  // At 160 the rider is just beyond even the nearer hand at full lean.
+  rescueGap = chase ? Math.min(160, gap) : 160;
   respite = 6;
   inv = recoveryTime;
   air = az = spin = goal = grab = points = flip = flipGoal = speed = vx = edge = 0;

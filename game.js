@@ -150,6 +150,7 @@ function msg(s) {
 }
 function start(t) {
   rideTime = catchTime = 0;
+  stompTime = -Infinity;
   r = t;
   stoppedAtLodge = false;
   state = 'play';
@@ -275,6 +276,7 @@ function jump(profile) {
   grinding = null;
   grindExitUntil = 0;
   air = 1 + (ride ? parkRails[ride.kind].lift / airScale : 0);
+  stompTime = -Infinity;
   az = profile?.launch ?? (railHop ? 270 : 250);
   launchSpeed = az;
   spin = goal = grab = points = flip = flipGoal = 0;
@@ -321,6 +323,7 @@ function trick(dx, dy) {
   if (Math.abs(dx) > Math.abs(dy)) {
     let rem = (az + Math.sqrt(az * az + 2 * gravity * air)) / gravity;
     if (Math.abs(goal - spin) > 0.1 || rem < 0.24) return;
+    stompTime = -Infinity;
     goal += Math.sign(dx) * Math.PI * 2;
     spinCount++;
     points += 350;
@@ -328,6 +331,7 @@ function trick(dx, dy) {
   } else {
     let rem = (az + Math.sqrt(az * az + 2 * gravity * air)) / gravity;
     if (Math.abs(flipGoal - flip) > 0.1 || rem < 0.3) return;
+    stompTime = -Infinity;
     flipGoal += Math.sign(dy) * Math.PI * 2;
     points += 500;
     msg(dy < 0 ? 'BACKFLIP' : 'FRONTFLIP');
@@ -422,8 +426,57 @@ function overlapMasks(rider, obstacle, dx, dz) {
   return false;
 }
 
+// Heights and half-widths of the upper surfaces in the drawn sprites.
+// These stay narrower than the ground footprints (e.g. helmet vs ski poles).
+const tapDepth = 14;
+const topSurfaces = {
+  rock: [29, 15], sign: [79, 40], groomer: [76, 32], tower: [150, 21],
+  tree: [0, 10], skier: [47, 9], mammoth: [76, 31],
+};
+
+function treeHeight(o) {
+  return 106 + 9 * Math.sin(o.z * 0.031);
+}
+
+function boardTouchesTop(o) {
+  if (!air || inv > 0 || o.used || o.eaten) return false;
+  const dz = o.z - world;
+  // The board reaches 26 pixels downhill of its bindings. Allow for the
+  // last movement step and a little depth on the far side of the object.
+  if (dz < -12 || dz > 40 || Math.abs(o.x - x) > 90) return false;
+  const pose = o.type === 'mammoth' ? mammothPose(o) : null;
+  const image = pose ? pose.image : obstacleArt(o);
+  if (!image && o.type !== 'rock') return false;
+  let [height, half] = topSurfaces[o.type];
+  let dx = o.x - x;
+  if (pose) {
+    dx = pose.x - W / 2;
+    height += pose.jump;
+  } else if (o.type === 'tree') height = treeHeight(o) * 0.8;
+  else if (o.type === 'skier') {
+    if (image === alpine.get('skierL')) dx += 13;
+    if (image === alpine.get('skierR')) dx -= 13;
+  }
+  const lift = air * airScale;
+  // A high pass clears the surface. Low and lateral hits still use the
+  // ordinary crash rules. Only tap when the nose reaches the visible top.
+  return Math.abs(dx) <= half + 11 && lift >= height - tapDepth && lift <= height + 4 &&
+    dz <= height - lift + 30;
+}
+
+function checkHazard(o) {
+  if (boardTouchesTop(o)) hitObstacle(o, true);
+  else if (touchesHazard(o)) hitObstacle(o);
+}
+
+function clearsBody(o) {
+  // Leave the top of the tower to the board test. Otherwise its wider
+  // base would crash the rider a frame before reaching the rollers.
+  return o.type === 'tower' ? air * airScale >= topSurfaces.tower[0] - tapDepth : air >= 20;
+}
+
 function touchesHazard(o) {
-  if (inv > 0 || o.used || o.eaten || (air >= 20 && o.type !== 'tower')) return false;
+  if (inv > 0 || o.used || o.eaten || clearsBody(o)) return false;
   // Only compare silhouettes in the same strip of snow. A distant pole
   // can pass in front of the rider well before he reaches its base.
   const dz = o.z - world;
@@ -454,7 +507,7 @@ function touchesFootprint(offset, dz, halfWidth, halfDepth) {
   return dx * dx + depth * depth < 1;
 }
 
-function checkDeck(o, previousWorld) {
+function checkDeck(o, previousWorld, previousAir) {
   if (world < o.z || grinding || inv > 0) return;
   if (previousWorld < o.z) startGrind(o);
   if (o.used) return;
@@ -462,8 +515,8 @@ function checkDeck(o, previousWorld) {
   // Include the painted outside edges. A board above the deck clears it.
   if (air * airScale > lift || world > o.z + length + 16) return;
   if (touchesFootprint(o.x - x, o.z + length / 2 - world, deck + 4.5, length / 2)) {
-    o.used = true;
-    crash();
+    const onTop = air > 0 && previousAir * airScale > lift && Math.abs(o.x - x) <= deck + 11;
+    hitObstacle(o, onTop);
   }
 }
 
@@ -531,7 +584,7 @@ function update(dt) {
   if (inv <= recoveryTime - stopTime)
     speed += (Math.max(45, wanted) - speed) * dt * (wanted < speed ? 2.1 : inv > 0 ? 2.45 : 3.25);
   topSpeed = Math.max(speed, topSpeed);
-  const previousWorld = world;
+  const previousWorld = world, previousAir = air;
   world += speed * dt;
   if (grinding) {
     const { progress, earned } = scoreGrind(grinding);
@@ -600,7 +653,7 @@ function update(dt) {
     }
     if (o.used) continue;
     if (o.type === 'grind') {
-      checkDeck(o, previousWorld);
+      checkDeck(o, previousWorld, previousAir);
     } else if (o.type === 'ramp') {
       if (o.z <= previousWorld || o.z > world) continue;
       o.used = true;
@@ -617,11 +670,9 @@ function update(dt) {
         points += 500;
         msg('RING +500 ON LANDING');
       }
-    } else if (touchesHazard(o)) {
-      hitObstacle(o);
-    }
+    } else checkHazard(o);
   }
-  for (const o of herd) if (touchesHazard(o)) hitObstacle(o);
+  for (const o of herd) checkHazard(o);
   objects = objects.filter((o) => o.z - world > -P - 110);
   if (!air && !grinding) {
     tracks.push({ x, z: world });
@@ -655,7 +706,7 @@ function refreshRunHud() {
   const threat = $('pursuit');
   if (chase) {
     threat.hidden = false;
-    const urgent = gap < 112;
+    const urgent = gap < 220;
     threat.classList.toggle('urgent', urgent);
     setText('pursuitText', (urgent ? 'CLOSE CALL · ' : 'BABYZILLA · ') + Math.round(gap * 0.14) + ' m back');
   }
@@ -773,7 +824,7 @@ function obj(o) {
     case 'tree': {
       oval(9, 4, 30, 8, '#87afc677');
       const fir = obstacleArt(o);
-      const height = 106 + 9 * Math.sin(phase);
+      const height = treeHeight(o);
       if (fir) {
         g.save();
         const age = o.hit ? rideTime - o.hit.time : Infinity;
@@ -990,9 +1041,13 @@ function placeLandmarks() {
   }
 }
 
+function riderShadow() {
+  oval(sx(x) + air * 0.18, P + crashSlide() + 7, 18 + air * 0.035, 10, '#8db3c688');
+}
+
 function adam() {
   const xx = sx(x);
-  oval(xx + air * 0.18, P + crashSlide() + 7, 18 + air * 0.035, 10, '#8db3c688');
+  if (!air) riderShadow();
   if (!riderPose() && !drawRider(g, xx, riderY(), edge, rideTime)) {
     paintPose('ride', 0, xx, riderY(), 1);
   }
@@ -1067,6 +1122,8 @@ function draw() {
   g.strokeStyle = '#a9cbdc88';
   g.stroke();
   drawStation();
+  // During a tap the shadow belongs on the snow beneath the obstacle.
+  if (air && state !== 'catch') riderShadow();
   const pursuing = chase && state !== 'catch';
   const feetY = pursuing ? babyFeetY() : Infinity;
   const sorted = objects.concat(herd).sort((a, b) => a.z - b.z);
@@ -1077,7 +1134,7 @@ function draw() {
   const behindRider = (o) => {
     if (o.type === 'grind' || o.z < riderZ) return true;
     if (!hazardSize[o.type]) return false;
-    return o.used || (air >= 20 && o.type !== 'tower' && o.z < riderZ + 45);
+    return o.used || (clearsBody(o) && o.z < riderZ + 45);
   };
   const babyZ = Math.min(riderZ, world + feetY - P);
   for (const o of sorted) if (pursuing ? o.z < babyZ : behindRider(o)) obj(o);

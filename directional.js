@@ -17,14 +17,15 @@ const scenery = ['fir','mammoth','sign','groomer','cabin','lodge','tower','pine'
 function preloadSprite(name) {
   const image = new Image();
   // Change the asset URL too so installed copies discard the old forward-facing poses.
-  image.src = new URL(name+'.png'+(name.startsWith('right')?'?v=20':''),spriteRoot);
+  const ext = name === 'sprawl' || name === 'stomp' ? '.webp' : '.png';
+  image.src = new URL(name + ext + (name.startsWith('right') ? '?v=20' : ''), spriteRoot);
   return image.decode().then(()=>{
     alpine.set(name,image);
     return true;
   },()=>false);
 }
 const riderReady = Promise.all([...angles,'air'].map(preloadSprite)).then(ok=>ok.every(Boolean));
-const resortReady = Promise.all([...scenery,'skierL','skier','skierR'].map(preloadSprite));
+const resortReady = Promise.all([...scenery,'skierL','skier','skierR','sprawl','stomp'].map(preloadSprite));
 
 const riderRect = [-62, -174 * 124 / 256, 124, 124];
 function riderStance(edge, tuck = 0) {

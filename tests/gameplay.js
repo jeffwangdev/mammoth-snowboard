@@ -200,6 +200,47 @@
     for (let i = 0; i < 30; i++) moveSkier(objects[1], 0.02);
     check(objects[1].x >= x + distance && objects[1].x < x + distance + 2, type + ' skier drift');
   }
+  // Approach each top at board height, well above it and wide of it.
+  // Check the whole path through the collision strip, not just a single frame.
+  for (const [type, height] of [['rock', 26], ['tree', 84], ['sign', 74], ['skier', 44],
+    ['groomer', 74], ['mammoth', 77], ['tower', 149]]) {
+    for (const mode of ['tap', 'high', 'wide']) {
+      isolate(realRuns[0]);
+      const o = { type, x: x + (mode === 'wide' ? 102 : 0), z: 50, bank: 1 };
+      if (type === 'mammoth') herd.push(o);
+      else objects.push(o);
+      jump(parkJumps.large);
+      air = (height + (mode === 'high' ? 42 : 0)) / airScale;
+      az = -18;
+      points = 500;
+      for (let i = 0; i < 20 && world < 90; i++) update(0.02);
+      check(!crashes && speed > 0 && !inv && air && points === 500, type + ' disrupted jump ' + mode);
+      check(!!o.used === (mode === 'tap') && Number.isFinite(stompTime) === !!o.used, type + ' ' + mode);
+      if (mode !== 'tap') continue;
+      if (['tree', 'skier', 'mammoth'].includes(type)) check(o.hit?.time === stompTime, type + ' tap reaction');
+      const first = stompTime;
+      draw();
+      for (let i = 0; i < 100 && air; i++) update(0.02);
+      check(!air && landings === 1 && !crashes && stompTime === first, type + ' stomp landing');
+    }
+  }
+  // Off-center impacts and the rider's incoming velocity both affect the slide.
+  for (const side of [-1, 0, 1]) {
+    for (const mode of ['carve', 'offset', 'tap']) {
+      isolate(realRuns[0]);
+      if (mode === 'carve') vx = side * speed;
+      const skier = add(0, x + (mode === 'carve' ? 0 : side * 14), 'skier');
+      if (mode === 'tap') { jump(); air = 62; }
+      hitObstacle(skier, mode === 'tap');
+      rideTime = 0.4;
+      slideSkier(skier);
+      check(skier.z > 0 && Math.sign(skier.x - skier.hit.startX) === side, 'skier slide ' + side + mode);
+      check(Math.sign(skier.hit.angle) === side && Math.abs(skier.hit.angle) < Math.PI / 2,
+        'skier sprawl heading ' + side + mode);
+      check(!!crashes === (mode !== 'tap'), 'skier crash ' + mode);
+      draw();
+    }
+  }
   // Check a generated sign, including its position after a skier moves nearby.
   start(realRuns[0]);
   const sign = objects.find(o => o.type === 'sign');
@@ -322,6 +363,13 @@
   for (const kind of ['rail', 'box']) {
     const profile = parkRails[kind];
     isolate(realRuns[0]);
+    const deck = add(0, x, 'grind', { kind });
+    world = 50;
+    jump();
+    air = profile.lift / airScale + 1;
+    az = -150;
+    update(0.02);
+    check(deck.used && az > 0 && stompTime === rideTime && !crashes && !grinding, kind + ' deck tap');
     for (const side of [-1, 1]) {
       for (const mode of ['carve', 'clear', 'jump']) {
         isolate(realRuns[0]);
@@ -553,7 +601,7 @@
         check(!snack, 'grab during arrival');
       }
     }
-    const target = P - clamp(60 + gap * 0.32, 114, P - 185);
+    const target = P - Math.min(100 + gap * 0.235, P - 185);
     check(babyY() === target && visible() && !sprintRemaining(), 'failed to join chase');
     biteArt.girl = face;
   }
@@ -674,12 +722,33 @@
     if (Math.abs(painted[i + 1] - bare[i + 1]) > 35) changes[dx < -10 ? 0 : dx > 10 ? 2 : 1]++;
   }
   check(changes[0] > 50 && !changes[1] && changes[2] > 50, 'spray depth ' + changes);
+  // The final approach must stay visible and close into arm range.
+  isolate(realRuns[0]);
+  chase = true;
+  gap = 180;
+  const approaching = babyY();
+  air = 105;
+  check(!updateChase(0), 'projected airborne catch from too far away');
+  gap = 120;
+  air = 0;
+  check(babyY() > approaching && !updateChase(0), 'premature center catch');
+  gap = 105;
+  check(updateChase(0) && snack.side === 0, 'center scoop waited past arm reach');
+  for (const side of [-1, 1]) {
+    isolate(realRuns[0]);
+    chase = true;
+    gap = 125;
+    babyX = x - side * 170;
+    check(!updateChase(0), 'rider caught outside lateral reach');
+    babyX = x - side * 45;
+    check(updateChase(0) && snack.side === side, 'near hand missed a rider');
+  }
   for (const dx of [-94, 0, 94]) {
     isolate(realRuns[0]);
     chase = true;
     babyX = x - dx;
     gap = 25;
-    if (dx) crash();
+    if (dx) { respite = 1; crash(); }
     updateChase(0);
     check(state === 'catch' && snack.side === Math.sign(dx), 'wrong rider grab');
     for (const age of [0, gripAt, releaseAt, 0.56, snapAt, 1.18]) {
