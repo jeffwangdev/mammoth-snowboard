@@ -224,6 +224,37 @@
       check(!air && landings === 1 && !crashes && stompTime === first, type + ' stomp landing');
     }
   }
+  // Play an ordinary ollie all the way through a sign skim at each pace.
+  for (const route of realRuns) {
+    isolate(route);
+    speed = route.max;
+    const sign = add(0.60 * speed, x + 56, 'sign');
+    jump();
+    for (let i = 0; i < 120 && air; i++) update(0.02);
+    check(sign.used && Number.isFinite(stompTime) && !crashes && !air, 'ollie missed sign top');
+  }
+  // Check the new lower, upper and lateral limits independently.
+  for (const side of [-1, 1]) {
+    isolate(realRuns[0]);
+    jump();
+    const sign = add(32, x + side * 60, 'sign');
+    air = 82;
+    az = 0;
+    update(0.02);
+    check(sign.used && stompTime === rideTime && !crashes, 'low sign skim ' + side);
+    isolate(realRuns[0]);
+    jump();
+    const rock = add(0, x + side * 36, 'rock');
+    air = 58;
+    az = -60;
+    update(0.02);
+    check(rock.used && stompTime === rideTime && !crashes, 'high rock skim ' + side);
+    isolate(realRuns[0]);
+    air = 58;
+    check(!boardTouchesTop({type: 'rock', z: world, x: x + side * 44}), 'tapped outside board');
+    air = 10;
+    check(!boardTouchesTop({type: 'rock', z: world, x}), 'low jump tapped rock');
+  }
   // Off-center impacts and the rider's incoming velocity both affect the slide.
   for (const side of [-1, 0, 1]) {
     for (const mode of ['carve', 'offset', 'tap']) {
@@ -288,8 +319,8 @@
   }
   check(parkJumps.small.launch < parkJumps.medium.launch && parkJumps.medium.launch < parkJumps.large.launch,
     'distinct jump airtimes');
-  // Compare one reproducible layout per course to the V0.33 averages
-  // across all 13 routes. Count each ramp once and omit trees off the trail.
+  // Replay the V0.39 seed across all 13 routes. Count ramps once and
+  // compare against the old on-course counts, excluding the former forest.
   const random = Math.random;
   let seed = 3341, parkCount = 0, obstacleCount = 0;
   try {
@@ -304,9 +335,14 @@
         for (const o of [...objects, ...herd]) {
           if (seen.has(o)) continue;
           seen.add(o);
-          if (o.type === 'ramp' || o.type === 'grind') parkCount++;
-          else if (hazardSize[o.type] &&
-            (o.type !== 'tree' || Math.abs(o.x - center(o.z)) <= width(o.z) / 2)) obstacleCount++;
+          if (o.type === 'ramp' || o.type === 'grind') {
+            check(!objects.some(h => ['skier', 'rock', 'tree'].includes(h.type) &&
+              h.z < o.z && h.z > o.z - 120 && Math.abs(o.x - h.x) < 125), 'blocked feature entry');
+            parkCount++;
+          } else if (hazardSize[o.type]) {
+            check(o.type !== 'tree' || Math.abs(o.x - center(o.z)) < width(o.z) / 2, 'solid forest tree');
+            obstacleCount++;
+          }
         }
         objects = objects.filter(o => o.z > world - P - 110);
       }
@@ -314,8 +350,8 @@
   } finally {
     Math.random = random;
   }
-  check(Math.abs(parkCount / 604 - 1.2) < 0.04, 'park feature density ' + parkCount);
-  check(Math.abs(obstacleCount / 2355 - 1.2) < 0.04, 'on-trail obstacle density ' + obstacleCount);
+  check(Math.abs(parkCount / 727 - 1.25) < 0.02, 'park feature density ' + parkCount);
+  check(Math.abs(obstacleCount / 2800 - 1.25) < 0.02, 'on-trail obstacle density ' + obstacleCount);
   // A centered rider should actually collect the generated ring, including
   // big jumps at slow entry and full speed across the mapped routes.
   const checkedJumps = new Set();
@@ -371,6 +407,14 @@
     update(0.02);
     check(deck.used && az > 0 && stompTime === rideTime && !crashes && !grinding, kind + ' deck tap');
     for (const side of [-1, 1]) {
+      isolate(realRuns[0]);
+      const skim = add(0, x + side * (profile.deck + 22), 'grind', { kind });
+      world = 50;
+      jump();
+      air = (profile.lift + 9) / airScale;
+      az = -60;
+      update(0.02);
+      check(skim.used && stompTime === rideTime && !crashes, kind + ' glancing tap ' + side);
       for (const mode of ['carve', 'clear', 'jump']) {
         isolate(realRuns[0]);
         const feature = add(5, x + side * (profile.half + 55), 'grind', { kind });
@@ -447,6 +491,23 @@
       for (let i = 0; i < 25; i++) update(0.02);
       check(Math.abs(vx) < 10 && speed > turningSpeed, 'release should straighten and accelerate');
     }
+  }
+  // Deep snow slows a grounded board quickly on both sides. Keep enough
+  // edge control to return to the groomed trail and regain cruising speed.
+  for (const side of [-1, 1]) {
+    isolate(flat);
+    speed = r.max;
+    x = center(0) + side * (width(0) / 2 + 85);
+    for (let i = 0; i < 30; i++) update(0.02);
+    check(speed < 0.34 * r.max && speed > 0 && !crashes, 'deep snow drag ' + side);
+    refreshRunHud();
+    check($('notice').textContent.includes('DEEP SNOW'), 'missing powder warning');
+    input = -side;
+    for (let i = 0; i < 28; i++) update(0.02);
+    input = 0;
+    for (let i = 0; i < 55; i++) update(0.02);
+    check(Math.abs(x - center(world)) < width(world) / 2 && speed > 0.90 * r.max && !crashes,
+      'failed to ride back onto trail ' + side);
   }
   // Traverse a lane that would have been powder before widening.
   isolate(realRuns[0]);
@@ -791,5 +852,5 @@
   check(skierMeals === 1 && mammothMeals === 1, 'one of each meal');
   finish(false);
   check($('resultStats').children.length === 8, 'missing stats');
-  return { routes: realRuns.length, boards: $('boardRoute').length, skierMeals, mammothMeals };
+  return { routes: realRuns.length, boards: $('boardRoute').length, parkCount, obstacleCount, skierMeals, mammothMeals };
 };

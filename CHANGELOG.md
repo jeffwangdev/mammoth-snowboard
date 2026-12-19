@@ -1,5 +1,11 @@
 # Changelog
 
+## V0.40 — Easier skims and deeper powder
+
+- Board taps have more room to either side, above and below obstacle tops. Descending over the edge of a rail or box also counts.
+- Runs have about 25% more on-course obstacles and park features. Jump landing buffers remain clear.
+- Trees along the outer banks are scenery. The open powder beyond the groomed edge slows the board to 27% of its usual downhill pace. Carve back onto the trail to regain speed.
+
 ## V0.39 — Board taps and skier sprawls
 
 - Skim an obstacle top in the air to stomp the board and pop off. The obstacle still reacts and pending trick points carry through to landing.

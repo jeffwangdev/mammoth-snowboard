@@ -1,6 +1,6 @@
 # Gameplay quick reference
 
-V0.39 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
+V0.40 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
 
 | Area | Source | Behavior |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ V0.39 runs as classic scripts in the order listed at the end of index.html. Edit
 - The hand closes after 0.14 seconds. A skier or mammoth must have passed Adam by at least 16 downhill pixels and be within 108 pixels of the chosen shoulder at both approach and contact. Targets within 42 pixels of center must be reachable by both hands. The grip uses the current skier pose or mammoth jump and sway.
 - Her sleeves extend up to 74 pixels. She leans into longer grabs while keeping the 108-pixel range. The cable and cabins share a layer. It moves behind the rider as the board clears the span at his lateral position, then behind Babyzilla as her feet clear it in her lane. A jump uses the board’s position on the snow for this comparison.
 - Babyzilla releases at 0.41 seconds, bites at 0.76 seconds and finishes giggling at 1.27 seconds. A new grab can start 0.16 seconds after the bite. The rider catch freezes play and stretches the sequence to 1.70 seconds. Reduced motion suppresses the zoom, spin, recoil and flying droplets.
-- V0.39 keeps the V0.21 run format and ruleset 1 for shared scores.
+- V0.40 keeps the V0.21 run format and ruleset 1 for shared scores.
 
 ## Camera and trail
 
@@ -30,6 +30,7 @@ V0.39 runs as classic scripts in the order listed at the end of index.html. Edit
 - Above 75% of a ground swipe, the board gradually cuts farther across the slope. At full edge the target downhill speed falls to 48% of local cruising pace while lateral speed approaches 90%, capped at 550 pixels per second. Release straightens the board.
 - The chase uses the original gap scale and normalizes closing speed by the speed multiplier. At 85% zoom the canvas shows 706 world pixels across and 894–1412 vertically. The progress bar and route inset use a separate 600-pixel coordinate system to keep the same on-screen size. `sx(v)` keeps the rider at half width. The board sits 26 pixels below mid-height to center the standing pose.
 - `width(z)` multiplies the previous groomed width by 1.15 throughout the existing 80–100% variation. Even the narrowest section exceeds the viewport. Grooming lines show the turn when the banks are offscreen. Keep spawn and cleanup distances relative to the visible area above and below the board.
+- The 155-pixel strip beyond either edge is open powder. Its downhill speed target is 27% of normal, with faster braking at entry and normal acceleration on return. The forest starts beyond this strip and is decorative. Individually placed trees on the groomed course are still solid.
 - McCoy's divider sits 85 world pixels left of the centerline. Cross to the left on the snow to stop. Riding through carries time, chase, rings and score onto Stump Alley.
 
 ## Crash timing
@@ -56,17 +57,17 @@ For other obstacles, airborne checks and browsers that block canvas reads, the g
 | Mammoth sign | 47 | 10 |
 | Parked groomer | 44 | 22 |
 
-Signs and groomers alternate every 1525 pixels starting at 180. Lift crossings use the same spacing. Mammoths appear every 3050 pixels where a lane is clear. Each gets a fixed position on a clear side of the trail, away from the station and finish. The drawing and hit test use the same object. A struck obstacle draws behind the rider during the tumble.
+Signs and groomers alternate every 1200 pixels starting at 180. Lift crossings use the same spacing. Mammoths appear every 2400 pixels where a lane is clear. Each gets a fixed position on a clear side of the trail, away from the station and finish. The drawing and hit test use the same object. A struck obstacle draws behind the rider during the tumble.
 
 A missing obstacle sprite cannot cause a crash. Rocks are drawn directly. At 20 units of air or higher the rider clears ordinary ground collisions. Tower shafts remain solid up to their rollers. Ramp chevrons point down the screen toward the landing. Ramps use their drawn width and rings have a 55-pixel horizontal reach. Forest layers and lodge artwork are decorative.
 
-An airborne board can tap a visible top. `boardTouchesTop` tests the board nose against a narrower top surface from 14 pixels below to 4 above its height. Leaning helmets, swaying mammoths and varying tree heights follow the drawn poses. A descending board crossing a rail or box deck can tap it too. A tap consumes the obstacle once, plays its reaction, and lifts the board with a minimum upward speed of 48. Steering and pending trick points continue. Starting another trick takes priority over the 0.28-second tap animation.
+An airborne board can tap a visible top. At 20 units of air or more, `boardTouchesTop` adds 25 pixels of sideways reach to the upper surface and accepts the board from 28 pixels below to 16 above it. The obstacle base must be within 24 pixels behind or 48 ahead and the projected board must be close enough to the top. Leaning helmets, swaying mammoths and varying tree heights follow the drawn poses. A descending board within 10 pixels above a rail or box can tap it, including up to 25 pixels beyond either side of the deck. A tap consumes the obstacle once, plays its reaction, and lifts the board with a minimum upward speed of 48. Steering and pending trick points continue. Starting another trick takes priority over the 0.28-second tap animation.
 
 impacts.js uses the ride clock for collision reactions. Struck trees shake and drop clumps of snow. Skiers fall prone and slide downhill along the combined approach and contact direction. They shout and become available for grabs again after standing up at 0.88 seconds. Exploded mammoths cannot be grabbed. Reduced motion shortens the slide, holds the board contact pose and limits shaking and particles.
 
 ## Terrain park
 
-The run opens with a small center jump. Further down, park slots alternate with hazards. The layout keeps roughly 20% more features and obstacles than V0.33. A 120-pixel buffer after the jump arc compensates for shorter flights at the slower speed. Ride through a small, medium, or big ramp to launch automatically; the size controls airtime. Golden rings are placed near the peak of each launch arc and add points on a clean landing. Line up with the entry wedge to ride a rail or fun box automatically. After missing the entrance, the board can still strike either side along the full deck. Jump above the 15-pixel rail or 8-pixel box to clear it. A full grind awards 450 or 250 points respectively, and hopping off early keeps points already earned. Hop off after riding a quarter of the deck (or within 0.24 seconds after the end) and land a spin or flip for a 150-point combo bonus. Features leave space to bypass and stay clear of the McCoy fork and finish.
+The run opens with a small center jump. Further down, park slots alternate with hazards. The layout has about 25% more park features and on-trail obstacles than V0.39. A hazard within 125 pixels of the feature lane leaves at least 120 pixels for the approach. A 120-pixel buffer after the jump arc compensates for shorter flights at the slower speed. Ride through a small, medium, or big ramp to launch automatically; the size controls airtime. Golden rings are placed near the peak of each launch arc and add points on a clean landing. Line up with the entry wedge to ride a rail or fun box automatically. After missing the entrance, the board can still strike either side along the full deck. Jump above the 15-pixel rail or 8-pixel box to clear it. A full grind awards 450 or 250 points respectively, and hopping off early keeps points already earned. Hop off after riding a quarter of the deck (or within 0.24 seconds after the end) and land a spin or flip for a 150-point combo bonus. Features leave space to bypass and stay clear of the McCoy fork and finish.
 
 Drag to carve and tap the hill or steering strip to ollie. In the air, release a horizontal swipe of more than 26 CSS pixels within 180 ms to spin. A shorter flick over 6 pixels nudges the landing. Vertical swipes trigger flips as soon as they cross the trick threshold.
 
