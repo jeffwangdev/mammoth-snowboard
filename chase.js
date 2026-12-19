@@ -82,11 +82,12 @@ function updateMeals(dt) {
     if (snack?.age >= mealDuration) snack = null;
   }
   // Leave a clear lane for the whole swaying mammoth beside park features.
+  const mammothInterval = 2 * crossingInterval;
   while (nextMammoth < world + H - P + 180) {
     const z = nextMammoth;
-    nextMammoth += 3660;
+    nextMammoth += mammothInterval;
     if (atStation(z) || z > r.finishZ - 180) continue;
-    const side = Math.round((z - 790) / 3660) % 2 ? -1 : 1;
+    const side = Math.round((z - 790) / mammothInterval) % 2 ? -1 : 1;
     const offset = Math.min(218, width(z) * 0.42);
     for (const bank of [side, -side]) {
       const mx = center(z) + bank * offset;

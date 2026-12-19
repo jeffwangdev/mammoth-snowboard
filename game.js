@@ -244,10 +244,10 @@ function populate() {
       if (ramp) {
         add(next, xx, 'ramp', { kind });
         add(end, xx, 'ring', { height: ring.height, rampZ: next });
-        next = runout + 140;
+        next = runout;
       } else {
         add(next, xx, 'grind', { kind });
-        next = end + 295;
+        next = end + 100;
       }
     } else {
       const type = k < 0.40 ? 'skier' : (k < 0.70 && r.name !== 'Holiday') ? 'rock' : 'tree';
@@ -259,7 +259,9 @@ function populate() {
       const z = next + rnd(-30, 30);
       if (!atStation(z)) add(z, center(z) + side * (width(z) / 2 + rnd(35, 100)), 'tree');
     }
-    next += r.gap * (featureSlot ? rnd(0.46, 0.68) : rnd(0.65, 0.85));
+    // Target 20% more pairs per run. Only tighten the gaps outside the
+    // full jump arc and deck, leaving a clear approach to the next feature.
+    next += r.gap * (featureSlot ? rnd(0.32, 0.48) : rnd(0.48, 0.62));
   }
   placeLandmarks();
 }
@@ -863,7 +865,7 @@ function obj(o) {
 // the mast and padded base belong to the collision list.
 const cableSlope = -0.282,
   towerHeight = 137,
-  crossingInterval = 1830;
+  crossingInterval = 1830 / 1.2;
 let nextCrossing;
 function nearParkOrObject(o, z, tx, depth, lateral) {
   const extra = o.type === 'grind' ? parkRails[o.kind].length : 0;
@@ -963,9 +965,9 @@ let nextLandmark;
 function placeLandmarks() {
   while (nextLandmark < world + H - P + 300) {
     const z = nextLandmark;
-    nextLandmark += 1830;
+    nextLandmark += crossingInterval;
     if (atStation(z) || z > r.finishZ - 180) continue;
-    const sign = (z - 180) % 3660 === 0;
+    const sign = (z - 180) % (2 * crossingInterval) === 0;
     const preferred = sign ? -1 : 1;
     for (const side of [preferred, -preferred]) {
       const tx = center(z) + side * 233;

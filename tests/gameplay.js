@@ -247,12 +247,42 @@
   }
   check(parkJumps.small.launch < parkJumps.medium.launch && parkJumps.medium.launch < parkJumps.large.launch,
     'distinct jump airtimes');
+  // Compare one reproducible layout per course to the V0.33 averages
+  // across all 13 routes. Count each ramp once and omit trees off the trail.
+  const random = Math.random;
+  let seed = 3341, parkCount = 0, obstacleCount = 0;
+  try {
+    Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+    for (const route of realRuns) {
+      start(route);
+      const seen = new Set();
+      for (world = 0; world < route.finishZ; world += 100) {
+        updateMeals(0);
+        populate();
+        placeTowers();
+        for (const o of [...objects, ...herd]) {
+          if (seen.has(o)) continue;
+          seen.add(o);
+          if (o.type === 'ramp' || o.type === 'grind') parkCount++;
+          else if (hazardSize[o.type] &&
+            (o.type !== 'tree' || Math.abs(o.x - center(o.z)) <= width(o.z) / 2)) obstacleCount++;
+        }
+        objects = objects.filter(o => o.z > world - P - 110);
+      }
+    }
+  } finally {
+    Math.random = random;
+  }
+  check(Math.abs(parkCount / 604 - 1.2) < 0.04, 'park feature density ' + parkCount);
+  check(Math.abs(obstacleCount / 2355 - 1.2) < 0.04, 'on-trail obstacle density ' + obstacleCount);
   // A centered rider should actually collect the generated ring, including
   // big jumps at slow entry and full speed across the mapped routes.
   const checkedJumps = new Set();
   for (const route of realRuns) {
     start(route);
     for (world = 0; world < route.finishZ; world += 950) populate();
+    const trailHazards = objects.filter(o => ['skier', 'rock', 'tree'].includes(o.type) &&
+      Math.abs(o.x - center(o.z)) <= width(o.z) / 2);
     const pairs = objects.filter(o => o.type === 'ramp').map(ramp =>
       [ramp, objects.find(o => o.type === 'ring' && o.rampZ === ramp.z)]);
     check(pairs.length > 0, 'no rings to test');
@@ -261,6 +291,8 @@
       const landing = ramp.z + 2 * parkJumps[ramp.kind].launch / gravity * route.max * 1.07;
       check(!atStation(ramp.z, landing) && landing < route.finishZ,
         'jump cuts across station or finish');
+      check(!trailHazards.some(o => o.z >= ramp.z && o.z < landing + 100),
+        'hazard in jump landing zone');
       checkedJumps.add(ramp.kind);
       for (const pace of [0.62, 0.92, 1.08]) {
         isolate(route);
@@ -383,7 +415,7 @@
   for (const route of realRuns) {
     isolate(route);
     const oldMax = courses[realRuns.indexOf(route)][4];
-    check(Math.abs(route.max / oldMax - 4 / 3) < 1e-9, 'cruising speed');
+    check(Math.abs(route.max / oldMax - 1.4) < 1e-9, 'cruising speed');
     check(Math.abs(route.finishZ * route.metersPerPixel - route.len) < 1e-6, 'mapped finish distance');
     check(route.line.every(p => Math.abs(p.sideways) < 0.8), 'excessive turn angle');
     const segment = route.step / route.metersPerPixel;
@@ -396,7 +428,7 @@
     // Measure normal play separately from the forced wipeout below.
     if (route.name === 'Upper Road Runner') {
       while (state === 'play' && rideTime < 300) follow();
-      check(state === 'done' && !caught && d >= route.len && rideTime >= 290 && rideTime <= 300,
+      check(state === 'done' && !caught && d >= route.len && rideTime >= 280 && rideTime <= 300,
         'five-minute Road Runner finish ' + rideTime);
       isolate(route);
     }

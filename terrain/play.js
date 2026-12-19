@@ -1,5 +1,6 @@
-const speedScale = 4 / 3;
-const baseMetersPerPixel = 0.14 / (4 * speedScale);
+// Keep course geometry independent of speed so a faster ride covers the same snow.
+const speedScale = 1.4;
+const baseMetersPerPixel = 0.02625;
 
 // Lift pin, itinerary, destination, rating, speed, width, spacing, length scale.
 // The two Road Runner options are tuned independently for five-minute rides.

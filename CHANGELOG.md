@@ -1,5 +1,10 @@
 # Changelog
 
+## V0.34 — Faster rides and more park features
+
+- Cruising speed is up 5% across all 13 routes. Course lengths and turns stay the same.
+- Expect about 20% more obstacles and 20% more jumps, rails and boxes. The new spacing accounts for longer jumps at the higher speed.
+
 ## V0.33 — Gentler turns and shorter Road Runner rides
 
 - Upper Road Runner and Full Road Runner each take about five minutes on a clean ride. The finish stays at the mapped destination, even if you lose time in deep snow or a wipeout.
