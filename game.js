@@ -119,7 +119,7 @@ function center(z) {
   return routeSample(z, 'offset');
 }
 function width(z) {
-  return (r.width + 690) * 1.15 * (0.9 + 0.1 * Math.cos(z / 550));
+  return (r.width + 690) * 1.242 * (0.9 + 0.1 * Math.cos(z / 550));
 }
 function sx(v) {
   return v - x + W / 2;
@@ -262,9 +262,9 @@ function populate() {
       const type = k < 0.40 ? 'skier' : (k < 0.70 && r.name !== 'Holiday') ? 'rock' : 'tree';
       const side = k < 0.2 || (k >= 0.4 && k < 0.7) ? -1 : 1;
       add(next, cc + side * rnd(ww * 0.30, ww * 0.68), type);
-      // Every sixth hazard has another skier on the opposite bank.
+      // Every third hazard has another skier on the opposite bank.
       // Both stay outside the central line and share the same runout checks.
-      if (parkSlot % 12 === 1) add(next, cc - side * rnd(ww * 0.34, ww * 0.62), 'skier');
+      if (parkSlot % 6 === 1) add(next, cc - side * rnd(ww * 0.34, ww * 0.62), 'skier');
       next += r.gap * rnd(0.22, 0.30);
     }
     parkSlot++;
@@ -1202,7 +1202,7 @@ function draw() {
 // Wait for release before committing a spin. A sideways drag held past
 // this window steers every physics step, even without more pointer events.
 const flickMs = 180, trickDistance = 26, dragDistance = 44, airSteerSpeed = 110;
-const ollieDistance = 36, ollieSideLimit = 14;
+const ollieDistance = 36;
 function heldAirSteering() {
   const now = performance.now();
   for (const [id, p] of gestures) {
@@ -1242,7 +1242,6 @@ function bind(el) {
       takeoffInput: 0,
       used: false,
       moved: false,
-      carving: false,
       time: performance.now(),
     });
     if (!air && steer === null) {
@@ -1264,9 +1263,9 @@ function bind(el) {
         p.used = true;
       }
     } else {
-      // Remember a carve even if the finger later crosses its starting x.
-      if (Math.abs(e.clientX - p.x) > ollieSideLimit) p.carving = true;
-      if (!p.air && !p.carving && p.y - e.clientY >= ollieDistance) {
+      // Classify the entire swipe from its origin, even after a turn.
+      const up = p.y - e.clientY;
+      if (!p.air && up >= ollieDistance && up > Math.abs(e.clientX - p.x)) {
         jump();
         // Consume the launch stroke so continuing upward cannot also flip.
         p.used = true;

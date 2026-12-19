@@ -336,7 +336,7 @@
   }
   check(parkJumps.small.launch < parkJumps.medium.launch && parkJumps.medium.launch < parkJumps.large.launch,
     'distinct jump airtimes');
-  // Compare the same 13-route seed with V0.40. Extra skiers should
+  // Compare the same 13-route seed with V0.43. Extra skiers should
   // leave the number of park features and other obstacles stable.
   const random = Math.random;
   let seed = 3341, parkCount = 0, obstacleCount = 0, skierCount = 0;
@@ -368,9 +368,9 @@
   } finally {
     Math.random = random;
   }
-  check(Math.abs(parkCount / 910 - 1) < 0.02, 'park feature density ' + parkCount);
-  check(skierCount > 383 * 1.25, 'skier density ' + skierCount);
-  check(Math.abs((obstacleCount - skierCount) / (3515 - 383) - 1) < 0.02,
+  check(Math.abs(parkCount / 907 - 1) < 0.02, 'park feature density ' + parkCount);
+  check(skierCount > 515 * 1.20, 'skier density ' + skierCount);
+  check(Math.abs((obstacleCount - skierCount) / (3634 - 515) - 1) < 0.02,
     'non-skier obstacle density ' + obstacleCount);
   // A centered rider should actually collect the generated ring, including
   // big jumps at slow entry and full speed across the mapped routes.
@@ -571,7 +571,7 @@
   }
   // Traverse a lane that would have been powder before widening.
   isolate(realRuns[0]);
-  const oldHalf = (r.width + 690) / 2;
+  const oldHalf = (r.width + 690) * 1.15 / 2;
   x = center(world) + oldHalf + 35;
   update(0.02);
   check(x < center(world) + width(world) / 2 && score > speed * 0.02 * 0.02, 'old bank now groomed');
@@ -607,8 +607,8 @@
     const oldMax = courses[realRuns.indexOf(route)][4];
     check(Math.abs(route.max / (oldMax * 1.4) - 0.9) < 1e-9, '10% slower cruising speed');
     for (const z of [0, 275 * Math.PI, 550 * Math.PI]) {
-      const priorWidth = (route.width + 690) * (0.9 + 0.1 * Math.cos(z / 550));
-      check(Math.abs(width(z) / priorWidth - 1.15) < 1e-9, '15% wider trail');
+      const priorWidth = (route.width + 690) * 1.15 * (0.9 + 0.1 * Math.cos(z / 550));
+      check(Math.abs(width(z) / priorWidth - 1.08) < 1e-9, '8% wider trail');
     }
     speed = topSpeed = route.max;
     refreshRunHud();

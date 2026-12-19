@@ -115,21 +115,23 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     assert ev("state==='play' && $('results').hidden")
     end_run()
     assert ev("state==='done' && !pauseDialog.open")
-    # A diagonal, upward drift and a reversal through the starting x
-    # must all stay on the snow once a sideways carve has started.
+    # Sideways swipes, reversals and an exact 45-degree tie stay grounded.
+    # Moving just above that diagonal must ollie from the original touch.
     for surface in ["#canvas", "#pad"]:
         for side in [-1, 1]:
             ev("start(realRuns[0]); objects=[]; next=nextCrossing=nextLandmark=nextMammoth=Infinity")
             area = page.locator(surface).bounding_box()
             cy = area["y"] + area["height"] / 2
             touch("touchStart", [(1, px, cy)])
-            for across, up in [(25, 42), (44, 60), (0, 80), (-44, 88)]:
+            for across, up in [(25, 12), (0, 16), (-30, 25), (42, 42)]:
                 touch("touchMove", [(1, px + side * across, cy - up)])
                 page.wait_for_function("expected => air || Math.abs(input - expected) < 0.01",
                                        arg=side * across / 44)
                 assert ev("!air && !flipGoal && !goal"), (surface, side, across, up)
+            touch("touchMove", [(1, px + side * 44, cy - 45)])
+            page.wait_for_function("air > 0 && toast === 'OLLIE'")
             touch("touchEnd")
-            assert ev("!air && !input && steer === null")
+            assert ev("air && !input && steer === null && !flipGoal && !goal")
     # Ground swipes ollie immediately, even on the small steering strip.
     # Continuing the stroke and lifting must not also trigger an air trick.
     for surface in ["#canvas", "#pad"]:
@@ -137,10 +139,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
         area = page.locator(surface).bounding_box()
         cy = area["y"] + area["height"] / 2
         touch("touchStart", [(1, px, cy)])
-        touch("touchMove", [(1, px + 2, cy - 30)])
-        page.wait_for_function("air || input > 0")
+        touch("touchMove", [(1, px + 18, cy - 30)])
+        page.wait_for_function("Math.abs([...gestures.values()][0].ly - [...gestures.values()][0].y) >= 29")
         assert ev("!air")
-        touch("touchMove", [(1, px + 3, cy - 44)])
+        touch("touchMove", [(1, px + 34, cy - 42)])
         page.wait_for_function("air > 0 && toast === 'OLLIE'")
         touch("touchMove", [(1, px + 7, cy - 98)])
         touch("touchEnd")

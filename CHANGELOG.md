@@ -1,5 +1,10 @@
 # Changelog
 
+## V0.44 — Diagonal ollies and wider trails
+
+- Swipe farther up than sideways to ollie in either direction. At exactly 45° the rider keeps carving.
+- Trails are 8% wider. Every third hazard slot now has an extra skier on the opposite side, leaving the center open.
+
 ## V0.43 — Barrel tap chains
 
 - Each distinct obstacle you tap earns 200 points immediately. The on-screen message numbers consecutive taps in the same jump.
