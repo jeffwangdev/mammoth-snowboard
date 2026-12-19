@@ -85,7 +85,7 @@ function updateMeals(dt) {
   while (nextMammoth < world + H - P + 180) {
     const z = nextMammoth;
     nextMammoth += 3660;
-    if (atStation(z) || z > r.len / metersPerPixel - 180) continue;
+    if (atStation(z) || z > r.finishZ - 180) continue;
     const side = Math.round((z - 790) / 3660) % 2 ? -1 : 1;
     const offset = Math.min(218, width(z) * 0.42);
     for (const bank of [side, -side]) {

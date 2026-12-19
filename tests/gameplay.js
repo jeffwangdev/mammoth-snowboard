@@ -252,20 +252,20 @@
   const checkedJumps = new Set();
   for (const route of realRuns) {
     start(route);
-    for (world = 0; world < route.len / metersPerPixel; world += 950) populate();
+    for (world = 0; world < route.finishZ; world += 950) populate();
     const pairs = objects.filter(o => o.type === 'ramp').map(ramp =>
       [ramp, objects.find(o => o.type === 'ring' && o.rampZ === ramp.z)]);
     check(pairs.length > 0, 'no rings to test');
     for (const [ramp, ring] of pairs) {
       check(ring, ramp.kind + ' missing ring');
       const landing = ramp.z + 2 * parkJumps[ramp.kind].launch / gravity * route.max * 1.07;
-      check(!atStation(ramp.z, landing) && landing < route.len / metersPerPixel,
+      check(!atStation(ramp.z, landing) && landing < route.finishZ,
         'jump cuts across station or finish');
       checkedJumps.add(ramp.kind);
       for (const pace of [0.62, 0.92, 1.08]) {
         isolate(route);
         world = ramp.z - 9;
-        d = world * metersPerPixel;
+        d = world * r.metersPerPixel;
         x = ramp.x;
         speed = route.max * routeSample(world, 'pace') * pace;
         const target = add(ring.z, ring.x, 'ring', { height: ring.height });
@@ -355,7 +355,7 @@
   check(x < center(world) + width(world) / 2 && score > speed * 0.02 * 0.02, 'old bank now groomed');
   // The layout exposes a park sequence even at the shortest route length.
   start(realRuns[0]);
-  world = r.len / metersPerPixel - 1300;
+  world = r.finishZ - 1300;
   populate();
   check(parkLine.every(kind => objects.some(o => o.kind === kind)), 'Holiday park feature variety');
   check(objects.filter(o => o.type === 'ramp' || o.type === 'grind')
@@ -384,8 +384,22 @@
     isolate(route);
     const oldMax = courses[realRuns.indexOf(route)][4];
     check(Math.abs(route.max / oldMax - 4 / 3) < 1e-9, 'cruising speed');
-    const oldSeconds = route.len / (oldMax * 0.14);
-    check(Math.abs(route.len / (route.max * metersPerPixel) - 4 * oldSeconds) < 1e-6, 'ride duration');
+    check(Math.abs(route.finishZ * route.metersPerPixel - route.len) < 1e-6, 'mapped finish distance');
+    check(route.line.every(p => Math.abs(p.sideways) < 0.8), 'excessive turn angle');
+    const segment = route.step / route.metersPerPixel;
+    for (let i = 1; i < route.line.length - 1; i++) {
+      const z = i * segment;
+      const left = center(z) - center(z - 1);
+      const right = center(z + 1) - center(z);
+      check(Math.abs(left - right) < 0.002, 'abrupt turn at ' + i);
+    }
+    // Measure normal play separately from the forced wipeout below.
+    if (route.name === 'Upper Road Runner') {
+      while (state === 'play' && rideTime < 300) follow();
+      check(state === 'done' && !caught && d >= route.len && rideTime >= 290 && rideTime <= 300,
+        'five-minute Road Runner finish ' + rideTime);
+      isolate(route);
+    }
     let previousY = 42;
     for (let percent = 0; percent <= 100; percent++) {
       const [px, py] = mapPosition(route.len * percent / 100).at;
@@ -396,7 +410,7 @@
     let traverse = 0,
       longest = 0,
       last = 0;
-    while (state === 'play' && rideTime < 720) {
+    while (state === 'play' && rideTime < 305) {
       if (!crashes && d > r.len * 0.55) crash();
       follow();
       check(sx(x) === W / 2, 'camera drift');
@@ -413,8 +427,8 @@
   for (const route of realRuns.filter((t) => t.station)) {
     for (const stop of [false, true]) {
       isolate(route);
-      d = r.station - 350 * metersPerPixel;
-      world = d / metersPerPixel;
+      d = r.station - 350 * r.metersPerPixel;
+      world = d / r.metersPerPixel;
       x = center(world);
       score = 725;
       rings = 4;
@@ -443,8 +457,8 @@
   for (const legacy of [false, true]) {
     isolate(realRuns[0]);
     if (legacy) delete biteArt.girl;
-    d = r.len * 0.45 - 2 * metersPerPixel;
-    world = d / metersPerPixel;
+    d = r.len * 0.45 - 2 * r.metersPerPixel;
+    world = d / r.metersPerPixel;
     x = center(world);
     check(!chase && !sprintRemaining(), 'stale entrance on retry');
     update(0.02);

@@ -1,6 +1,6 @@
 # Gameplay quick reference
 
-V0.32 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
+V0.33 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
 
 | Area | Source | Behavior |
 | --- | --- | --- |
@@ -19,11 +19,13 @@ V0.32 runs as classic scripts in the order listed at the end of index.html. Edit
 - The hand closes after 0.14 seconds. A skier or mammoth must have passed Adam by at least 16 downhill pixels and be within 108 pixels of the chosen shoulder at both approach and contact. Targets within 42 pixels of center must be reachable by both hands. The grip uses the current skier pose or mammoth jump and sway.
 - Her sleeves extend up to 74 pixels. She leans into longer grabs while keeping the 108-pixel range. The cable and cabins share a layer. It moves behind the rider as the board clears the span at his lateral position, then behind Babyzilla as her feet clear it in her lane. A jump uses the board’s position on the snow for this comparison.
 - Babyzilla releases at 0.41 seconds, bites at 0.76 seconds and finishes giggling at 1.27 seconds. A new grab can start 0.16 seconds after the bite. The rider catch freezes play and stretches the sequence to 1.70 seconds. Reduced motion suppresses the zoom, spin, recoil and flying droplets.
-- V0.32 keeps the V0.21 run format and ruleset 1 for shared scores.
+- V0.33 keeps the V0.21 run format and ruleset 1 for shared scores.
 
 ## Camera and trail
 
-- World coordinates use lateral x and downhill z. Each downhill pixel advances the map by 0.02625 m. The playable course stretches both axes by 16/3. At 4/3 of the old cruising speed this gives four times the ride time while retaining the mapped distances, headings and drop. Lateral speed tops out at 400 pixels per second. The chase uses the original gap scale and normalizes closing speed by the speed multiplier. The canvas shows 600 world pixels across. Height adapts to the play area between 760 and 1200. `sx(v)` keeps the rider at half width. The board sits 26 pixels below mid-height to center the standing pose.
+- World coordinates use lateral x and downhill z. Each course converts downhill pixels to map distance using `r.metersPerPixel`. The default is 0.02625 m per pixel. Upper Road Runner and Full Road Runner use 97% and 63.5% of their previous playable lengths respectively, giving clean rides of about five minutes each. A slower rider can still finish. Obstacle and park placement use the course finish at `r.finishZ`.
+- The playable centerline uses the mapped heading over approximately 90 m and scales its lateral component by 0.76. Interpolating the heading and integrating it for the centerline keeps the banks smooth through transitions. The inset tracks those bends. The original map distances, drop and McCoy fork stay intact.
+- Lateral speed tops out at 400 pixels per second. The chase uses the original gap scale and normalizes closing speed by the speed multiplier. The canvas shows 600 world pixels across. Height adapts to the play area between 760 and 1200. `sx(v)` keeps the rider at half width. The board sits 26 pixels below mid-height to center the standing pose.
 - `width(z)` adds 690 to each course width before the existing 80–100% variation. Even the narrowest section exceeds the viewport. The groomed trail is about 24–28% wider than V0.29. Grooming lines show the turn when the banks are offscreen. Keep spawn and cleanup distances relative to the visible area above and below the board.
 - McCoy's divider sits 85 world pixels left of the centerline. Cross to the left on the snow to stop. Riding through carries time, chase, rings and score onto Stump Alley.
 

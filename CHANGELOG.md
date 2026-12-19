@@ -1,5 +1,10 @@
 # Changelog
 
+## V0.33 — Gentler turns and shorter Road Runner rides
+
+- Upper Road Runner and Full Road Runner each take about five minutes on a clean ride. The finish stays at the mapped destination, even if you lose time in deep snow or a wipeout.
+- All 13 runs have softer turns with smoother transitions between bends. Rider speed and controls stay the same.
+
 ## V0.32 — Longer rides and obstacle reactions
 
 - All 13 descents take about four times as long at cruising pace. Downhill speed is up by a third, with roughly 10% more park features per stretch of snow.

@@ -212,7 +212,7 @@ function add(z, x, type, detail = {}) {
 function populate() {
   // Generate complete feature lanes ahead of the visible slope and lift crossings.
   while (next < world + Math.max(H - P + 440, 1130)) {
-    if (next > r.len / metersPerPixel - 205) break;
+    if (next > r.finishZ - 205) break;
     if (atStation(next)) {
       next += 160;
       continue;
@@ -230,7 +230,7 @@ function populate() {
       const end = ring ? ring.z : next + rail.length;
       // Leave the McCoy fork and the finish clear, even when the launch itself is outside them.
       const runout = ramp ? next + 2 * ramp.launch / gravity * r.max * 1.1 : end + r.max;
-      if (atStation(next, runout) || runout > r.len / metersPerPixel - 140) {
+      if (atStation(next, runout) || runout > r.finishZ - 140) {
         next += 190;
         continue;
       }
@@ -532,7 +532,7 @@ function update(dt) {
     }
   }
   const before = d;
-  d = world * metersPerPixel;
+  d = world * r.metersPerPixel;
   if (!chase && d >= r.len * 0.45) {
     chase = true;
     sprintStart = rideTime;
@@ -885,7 +885,7 @@ function placeTowers() {
     nextCrossing += crossingInterval;
     // Try an earlier crossing if an obstacle occupies the first site.
     for (const z of [slot - 100, slot - 245]) {
-      if (atStation(z) || z > r.len / metersPerPixel - 380) continue;
+      if (atStation(z) || z > r.finishZ - 380) continue;
       const left = towerPosition(z, -1),
         right = towerPosition(z, 1);
       if (!left || !right) continue;
@@ -964,7 +964,7 @@ function placeLandmarks() {
   while (nextLandmark < world + H - P + 300) {
     const z = nextLandmark;
     nextLandmark += 1830;
-    if (atStation(z) || z > r.len / metersPerPixel - 180) continue;
+    if (atStation(z) || z > r.finishZ - 180) continue;
     const sign = (z - 180) % 3660 === 0;
     const preferred = sign ? -1 : 1;
     for (const side of [preferred, -preferred]) {
@@ -1094,12 +1094,12 @@ function draw() {
   box(15, 12, 570, 5, '#a5c6d7');
   box(15, 12, 570 * clamp(d / r.len, 0, 1), 5, '#268c88');
   if (r.station) box(12 + (570 * r.station) / r.len, 8, 6, 13, '#d85d29');
-  let yy = r.len / metersPerPixel - world + P;
+  let yy = r.finishZ - world + P;
   if (yy < H + 100) {
-    let xx = sx(center(r.len / metersPerPixel));
+    let xx = sx(center(r.finishZ));
     const lodge = alpine.get('lodge');
     if (lodge && /Lodge|Mill/.test(r.base)) g.drawImage(lodge, xx - 85, yy + 4, 170, 170);
-    const half = width(r.len / metersPerPixel) / 2;
+    const half = width(r.finishZ) / 2;
     line(xx - half, yy, xx + half, yy, '#173d50', 6);
     for (let i = -half; i < half; i += 16) box(xx + i, yy - 3, 8, 6, 'white');
     g.fillStyle = '#173d50';

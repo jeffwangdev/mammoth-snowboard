@@ -1,13 +1,13 @@
-// Keep trail lengths, elevations and lodge markers in mapped meters. Four
-// times the ride time at 4/3 speed requires 16/3 as much playable snow.
 const speedScale = 4 / 3;
-const metersPerPixel = 0.14 / (4 * speedScale);
+const baseMetersPerPixel = 0.14 / (4 * speedScale);
 
-// Lift pin, itinerary, destination, rating and arcade tuning.
+// Lift pin, itinerary, destination, rating, speed, width, spacing, length scale.
+// The two Road Runner options are tuned independently for five-minute rides.
+// Scale playable snow only, preserving the mapped distances and elevation.
 const courses = [
   ['8', ['Holiday'], 'Trail end', '🟢', 390, 460, 400],
   ['3', ['St. Anton'], 'Main Lodge', '🔵', 465, 398, 337],
-  ['P', ['Upper Road Runner'], 'Lower Road Runner junction', '🔵', 425, 354, 390],
+  ['P', ['Upper Road Runner'], 'Lower Road Runner junction', '🔵', 425, 354, 390, 0.97],
   ['23', ['Cornice Bowl', 'Saddle Bowl', 'McCoy', 'Stump Alley'], 'The Mill', '◆', 480, 380, 355],
   ['P', ['Climax', 'Christmas Bowl', 'McCoy', 'Stump Alley'], 'The Mill', '◆◆', 505, 355, 340],
   [
@@ -18,6 +18,7 @@ const courses = [
     425,
     370,
     390,
+    0.635,
   ],
   ['3', ['Center Bowl', 'McCoy', 'Stump Alley'], 'The Mill', '🔵', 445, 400, 365],
   ['16', ['Follow Me', 'Hully Gully'], 'Canyon Lodge', '🔵', 445, 390, 360],
@@ -82,7 +83,8 @@ function itinerary(names) {
   return { points, profile, sections, legs, station, length: Math.round(length) };
 }
 
-function buildCourse([pin, names, base, icon, max, width, gap]) {
+function buildCourse([pin, names, base, icon, max, width, gap, lengthScale = 1]) {
+  const metersPerPixel = baseMetersPerPixel / lengthScale;
   const { length, points, profile, sections, legs, station } = itinerary(names);
   const step = length / (points.length - 1);
   const [x0, y0] = points[0],
@@ -91,20 +93,22 @@ function buildCourse([pin, names, base, icon, max, width, gap]) {
   const east = points.map((p) => p[0]),
     north = points.map((p) => p[1]);
   const drop = profile[0][1] - profile.at(-1)[1];
-  let offset = 300;
+  let offset = 300, previousHeading = 0;
   const line = points.map((_, i) => {
-    // Project the actual heading perpendicular to the descent. Average a
-    // short chord to round tile vertices, retaining long sustained traverses.
-    const lo = Math.max(0, i - 2),
-      hi = Math.min(points.length - 1, i + 1);
+    // Average the heading over about 90 mapped meters to round off
+    // abrupt direction changes while retaining long traverses.
+    const lo = Math.max(0, i - 3),
+      hi = Math.min(points.length - 1, i + 3);
     const dx = east[hi] - east[lo],
       dy = north[hi] - north[lo];
     const cross = (dy * (x1 - x0) - dx * (y1 - y0)) / (axis * step * (hi - lo));
     const m = i * step;
     // Ease through the lodge so either lane is reachable without a hard turn.
     const approach = station ? Math.min(1, Math.max(0, (Math.abs(m - station) - 55) / 75)) : 1;
-    const sideways = cross * 1.02 * approach;
-    if (i) offset += (sideways * step) / metersPerPixel;
+    const sideways = cross * 0.76 * approach;
+    // Integrate the smoothly changing heading over each full segment.
+    if (i) offset += (previousHeading + sideways) * 0.5 * step / metersPerPixel;
+    previousHeading = sideways;
     const slope = (elevation(profile, m - 50) - elevation(profile, m + 50)) / 100;
     const grade = Math.min(1.07, Math.max(0.85, 0.93 + (slope - drop / length) * 0.7));
     // Both riders cover less forward distance during a long traverse.
@@ -120,7 +124,8 @@ function buildCourse([pin, names, base, icon, max, width, gap]) {
   // always moves the dot equally far down the inset, even on switchbacks.
   const offsets = line.map((sample) => sample.offset);
   const left = Math.min(...offsets), right = Math.max(...offsets);
-  const scale = Math.min(84 / (right - left), 240 / (length / metersPerPixel));
+  const finishZ = length / metersPerPixel;
+  const scale = Math.min(84 / (right - left), 240 / finishZ);
   const map = offsets.map((value, i) => [
     535 + (value - (left + right) / 2) * scale,
     43 + 82 * i / (offsets.length - 1),
@@ -139,6 +144,8 @@ function buildCourse([pin, names, base, icon, max, width, gap]) {
     gap,
     lift: names.join(' / '),
     len: length,
+    metersPerPixel,
+    finishZ,
     drop,
     map,
     line,
@@ -148,9 +155,14 @@ function buildCourse([pin, names, base, icon, max, width, gap]) {
 const realRuns = courses.map(buildCourse);
 
 function routeSample(z, key) {
-  const pos = clamp((z * metersPerPixel) / r.step, 0, r.line.length - 1);
+  const pos = clamp((z * r.metersPerPixel) / r.step, 0, r.line.length - 1);
   const i = Math.min(Math.floor(pos), r.line.length - 2);
-  return r.line[i][key] + (r.line[i + 1][key] - r.line[i][key]) * (pos - i);
+  const a = r.line[i], b = r.line[i + 1], t = pos - i;
+  // Integrate the partial segment too, so the banks follow a continuous
+  // curve and the steering hint points along its tangent.
+  if (key === 'offset')
+    return a.offset + (a.sideways + (b.sideways - a.sideways) * t / 2) * t * r.step / r.metersPerPixel;
+  return a[key] + (b[key] - a[key]) * t;
 }
 
 function mapPosition(distance) {
@@ -188,7 +200,7 @@ function drawRouteMap() {
 }
 
 function atStation(z, end = z) {
-  const fork = r.station / metersPerPixel;
+  const fork = r.station / r.metersPerPixel;
   return r.station && z < fork + 790 && end > fork - 790;
 }
 
@@ -199,12 +211,12 @@ function legName(distance) {
 
 function stationExit() {
   // Keep the lodge exit in view from the center of even the widest trail.
-  return center(r.station / metersPerPixel) - 85;
+  return center(r.station / r.metersPerPixel) - 85;
 }
 
 function drawStation() {
   if (!r.station) return;
-  const z = r.station / metersPerPixel,
+  const z = r.station / r.metersPerPixel,
     y = P + z - world;
   if (y < -40 || y > H + 190) return;
   const left = sx(center(z) - width(z) / 2),
@@ -224,7 +236,7 @@ function drawStation() {
   g.restore();
 }
 function routeHint() {
-  if (r.station && d < r.station && r.station - d < 1900 * metersPerPixel)
+  if (r.station && d < r.station && r.station - d < 1900 * r.metersPerPixel)
     return '◀ McCoy · Stop   |   ↓ Continue · ' + Math.ceil(r.station - d) + ' m';
   const direction = routeSample(world + 145, 'sideways');
   if (Math.abs(direction) > 0.56) return direction < 0 ? '◀ HOLD LEFT' : 'HOLD RIGHT ▶';
