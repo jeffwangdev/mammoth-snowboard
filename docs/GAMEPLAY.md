@@ -1,6 +1,6 @@
 # Gameplay quick reference
 
-V0.44 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
+V0.46 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
 
 | Area | Source | Behavior |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ V0.44 runs as classic scripts in the order listed at the end of index.html. Edit
 - The hand closes after 0.14 seconds. A skier or mammoth must have passed Adam by at least 16 downhill pixels and be within 108 pixels of the chosen shoulder at both approach and contact. Targets within 42 pixels of center must be reachable by both hands. The grip uses the current skier pose or mammoth jump and sway.
 - Her sleeves extend up to 74 pixels. She leans into longer grabs while keeping the 108-pixel range. The cable and cabins share a layer. It moves behind the rider as the board clears the span at his lateral position, then behind Babyzilla as her feet clear it in her lane. A jump uses the board’s position on the snow for this comparison.
 - Babyzilla releases at 0.41 seconds, bites at 0.76 seconds and finishes giggling at 1.27 seconds. A new grab can start 0.16 seconds after the bite. The rider catch freezes play and stretches the sequence to 1.70 seconds. Reduced motion suppresses the zoom, spin, recoil and flying droplets.
-- V0.44 keeps the V0.21 run format and ruleset 1 for shared scores.
+- V0.46 keeps the V0.21 run format and ruleset 1 for shared scores.
 
 ## Camera and trail
 
@@ -30,7 +30,7 @@ V0.44 runs as classic scripts in the order listed at the end of index.html. Edit
 - Above 75% of a ground swipe, the board gradually cuts farther across the slope. At full edge the target downhill speed falls to 48% of local cruising pace while lateral speed approaches 90%, capped at 550 pixels per second. Release straightens the board.
 - The chase uses the original gap scale and normalizes closing speed by the speed multiplier. At 85% zoom the canvas shows 706 world pixels across and 894–1412 vertically. The progress bar and route inset use a separate 600-pixel coordinate system to keep the same on-screen size. `sx(v)` keeps the rider at half width. The board sits 26 pixels below mid-height to center the standing pose.
 - `width(z)` increases the V0.43 groomed width by 8% throughout the existing 80–100% variation. Even the narrowest section exceeds the viewport. Grooming lines show the turn when the banks are offscreen. Keep spawn and cleanup distances relative to the visible area above and below the board.
-- The decorative forest starts at the groomed edge. Riding up to 155 pixels off the trail slows the board to 27% of normal downhill pace, with faster braking at entry and normal acceleration on return. Individually placed trees on the groomed course are still solid.
+- The decorative forest starts at the groomed edge. Riding up to 155 pixels off the trail slows the board to 27% of normal downhill pace, with faster braking at entry and normal acceleration on return. Babyzilla holds her last on-trail pursuit speed while the rider is beyond either edge. If the chase starts there, she uses the starting section’s normal pursuit speed. On re-entry, the current grade, bends and gap determine her pace again. Crash recovery rules still apply. Individually placed trees on the groomed course are still solid.
 - McCoy's divider sits 85 world pixels left of the centerline. Cross to the left on the snow to stop. Riding through carries time, chase, rings and score onto Stump Alley.
 
 ## Crash timing

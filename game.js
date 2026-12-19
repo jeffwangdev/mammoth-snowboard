@@ -622,7 +622,7 @@ function update(dt) {
     babyX = x;
     msg('DADDY! THE BABY IS COMING!');
   }
-  if (chase && updateChase(dt)) return;
+  if (chase && updateChase(dt, off)) return;
   updateMeals(dt);
   score += speed * dt * (off ? 0.012 : 0.035);
   if (r.station && before < r.station && d >= r.station && x < stationExit() && !air) {

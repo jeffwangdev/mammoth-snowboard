@@ -3,12 +3,13 @@ const stopTime = 0.43,
   getUpAt = 0.88,
   recoveryTime = 1.45;
 let crashStyle, respite, rescueGap, protectedFall, topSpeed, snack, skierMeals, mammothMeals;
-let sprintStart;
+let sprintStart, trailPursuit;
 let herd = [],
   nextMammoth;
 
 function resetChase() {
   sprintStart = -Infinity;
+  trailPursuit = null;
   crashStyle = 'straight';
   respite = 0;
   protectedFall = false;
@@ -25,14 +26,15 @@ function sprintRemaining() {
   return Math.max(0, 1 - (rideTime - sprintStart) / 0.8) ** 2;
 }
 
-function updateChase(dt) {
+function updateChase(dt, inTrees = false) {
   // Track a hard traverse more closely on the final approach.
   const tracking = 2 + 4 * ease((220 - gap) / 140);
   babyX += (x - babyX) * Math.min(1, dt * tracking);
-  // Close faster on long turns. Clean riding still lets Adam pull away.
-  const rate = r.icon === '🟢' ? 0.69 : 0.75;
-  const pursuit =
-    r.max * (rate + (0.055 * gap) / 540) * (inv <= 0 ? routeSample(world, 'pursuit') : 1);
+  const rate = (r.icon === '🟢' ? 0.69 : 0.75) + 0.055 * gap / 540;
+  // Hold her entry pace while the rider slows in the trees. The chase
+  // can also start off trail, before she has a previous pace to keep.
+  if (!inTrees || trailPursuit === null) trailPursuit = r.max * rate * routeSample(world, 'pursuit');
+  const pursuit = inv > 0 ? r.max * rate : trailPursuit;
   const floor = protectedFall && inv > 0 ? rescueGap : 0;
   gap = clamp(gap + (speed - pursuit) * dt / speedScale, floor, 540);
   if (sprintRemaining() || (protectedFall && inv > 0)) return false;

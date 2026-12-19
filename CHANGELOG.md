@@ -1,5 +1,9 @@
 # Changelog
 
+## V0.46 — Babyzilla keeps pace in the trees
+
+- Only the rider slows down in the trees on either side of the trail. Babyzilla keeps her entry speed until the rider returns to the groomed snow.
+
 ## V0.45 — Shorter jumps, scenic lifts and spilled beers
 
 - Ollies, rail hops and ramp jumps spend about 20% less time in the air. Rings sit closer to the ramps so a straight run at cruising speed goes through the center.

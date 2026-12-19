@@ -603,6 +603,36 @@
     check(Math.abs(x - center(world)) < width(world) / 2 && speed > 0.90 * r.max && !crashes,
       'failed to ride back onto trail ' + side);
   }
+  // Recover Babyzilla's actual pace from the change in separation. Stay
+  // clear of the gap cap, protected falls and grabs during the measurement.
+  function chaseStep() {
+    const before = gap;
+    update(0.02);
+    return speed - (gap - before) * speedScale / 0.02;
+  }
+  for (const route of realRuns) {
+    for (const side of [-1, 1]) {
+      isolate(route);
+      world = route.finishZ * 0.55;
+      x = babyX = center(world);
+      speed = r.max * routeSample(world, 'pace');
+      chase = true;
+      gap = 400;
+      const entryPace = chaseStep();
+      const entryGap = gap;
+      for (let i = 0; i < 40; i++) {
+        x = center(world) + side * (width(world) / 2 + 70);
+        check(Math.abs(chaseStep() - entryPace) < 1e-6, 'forest changed pursuit speed ' + side);
+      }
+      check(speed < entryPace && gap < entryGap && !caught, 'failed to close in trees ' + side);
+      x = center(world);
+      const lead = gap;
+      const resumed = chaseStep();
+      const base = r.icon === '🟢' ? 0.69 : 0.75;
+      check(Math.abs(resumed - r.max * (base + 0.055 * lead / 540) * routeSample(world, 'pursuit')) < 1e-6,
+        'pursuit did not resume on trail');
+    }
+  }
   // Traverse a lane that would have been powder before widening.
   isolate(realRuns[0]);
   const oldHalf = (r.width + 690) * 1.15 / 2;
