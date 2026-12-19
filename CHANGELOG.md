@@ -1,5 +1,11 @@
 # Changelog
 
+## V0.41 — Swipe-up ollies and rising board taps
+
+- Tap or swipe up on the ground to ollie. A fresh up swipe in the air starts a backflip.
+- Jump just before a skier or obstacle to tap it as the board rises. Rails and boxes now accept taps on the way up too.
+- More skiers share the trail. The forest reaches the groomed edge again and still slows the rider without tree collisions off the trail.
+
 ## V0.40 — Easier skims and deeper powder
 
 - Board taps have more room to either side, above and below obstacle tops. Descending over the edge of a rail or box also counts.

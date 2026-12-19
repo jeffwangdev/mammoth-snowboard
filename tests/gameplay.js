@@ -233,6 +233,21 @@
     for (let i = 0; i < 120 && air; i++) update(0.02);
     check(sign.used && Number.isFinite(stompTime) && !crashes && !air, 'ollie missed sign top');
   }
+  // Ollie late enough that the old static height window would miss.
+  // The tap must fire once on ascent, with the takeoff velocity intact.
+  for (const route of realRuns) {
+    for (const [type, lead] of [['skier', 0.12], ['rock', 0.11], ['sign', 0.20], ['tree', 0.26]]) {
+      isolate(route);
+      speed = route.max;
+      const obstacle = add(lead * speed, x, type);
+      jump();
+      for (let i = 0; i < 25 && !obstacle.used; i++) update(0.02);
+      check(obstacle.used && !crashes && stompTime === rideTime && az > 0, type + ' late ollie');
+      const first = stompTime;
+      update(0.02);
+      check(first === stompTime && !crashes, type + ' repeated ascent tap');
+    }
+  }
   // Check the new lower, upper and lateral limits independently.
   for (const side of [-1, 1]) {
     isolate(realRuns[0]);
@@ -251,9 +266,9 @@
     check(rock.used && stompTime === rideTime && !crashes, 'high rock skim ' + side);
     isolate(realRuns[0]);
     air = 58;
-    check(!boardTouchesTop({type: 'rock', z: world, x: x + side * 44}), 'tapped outside board');
+    check(!boardTapHeight({type: 'rock', z: world, x: x + side * 44}), 'tapped outside board');
     air = 10;
-    check(!boardTouchesTop({type: 'rock', z: world, x}), 'low jump tapped rock');
+    check(!boardTapHeight({type: 'rock', z: world, x}), 'low jump tapped rock');
   }
   // Off-center impacts and the rider's incoming velocity both affect the slide.
   for (const side of [-1, 0, 1]) {
@@ -319,10 +334,10 @@
   }
   check(parkJumps.small.launch < parkJumps.medium.launch && parkJumps.medium.launch < parkJumps.large.launch,
     'distinct jump airtimes');
-  // Replay the V0.39 seed across all 13 routes. Count ramps once and
-  // compare against the old on-course counts, excluding the former forest.
+  // Compare the same 13-route seed with V0.40. Extra skiers should
+  // leave the number of park features and other obstacles stable.
   const random = Math.random;
-  let seed = 3341, parkCount = 0, obstacleCount = 0;
+  let seed = 3341, parkCount = 0, obstacleCount = 0, skierCount = 0;
   try {
     Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
     for (const route of realRuns) {
@@ -342,6 +357,7 @@
           } else if (hazardSize[o.type]) {
             check(o.type !== 'tree' || Math.abs(o.x - center(o.z)) < width(o.z) / 2, 'solid forest tree');
             obstacleCount++;
+            if (o.type === 'skier') skierCount++;
           }
         }
         objects = objects.filter(o => o.z > world - P - 110);
@@ -350,8 +366,10 @@
   } finally {
     Math.random = random;
   }
-  check(Math.abs(parkCount / 727 - 1.25) < 0.02, 'park feature density ' + parkCount);
-  check(Math.abs(obstacleCount / 2800 - 1.25) < 0.02, 'on-trail obstacle density ' + obstacleCount);
+  check(Math.abs(parkCount / 910 - 1) < 0.02, 'park feature density ' + parkCount);
+  check(skierCount > 383 * 1.25, 'skier density ' + skierCount);
+  check(Math.abs((obstacleCount - skierCount) / (3515 - 383) - 1) < 0.02,
+    'non-skier obstacle density ' + obstacleCount);
   // A centered rider should actually collect the generated ring, including
   // big jumps at slow entry and full speed across the mapped routes.
   const checkedJumps = new Set();
@@ -398,6 +416,11 @@
 
   for (const kind of ['rail', 'box']) {
     const profile = parkRails[kind];
+    isolate(realRuns[0]);
+    const lip = add(30, x, 'grind', { kind });
+    jump();
+    while (world < lip.z && !crashes) update(0.02);
+    check(lip.used && air && az > 0 && stompTime === rideTime && !grinding && !crashes, kind + ' rising tap');
     isolate(realRuns[0]);
     const deck = add(0, x, 'grind', { kind });
     world = 50;
@@ -492,16 +515,20 @@
       check(Math.abs(vx) < 10 && speed > turningSpeed, 'release should straighten and accelerate');
     }
   }
-  // Deep snow slows a grounded board quickly on both sides. Keep enough
+  // The forest slows a grounded board quickly on both sides. Keep enough
   // edge control to return to the groomed trail and regain cruising speed.
   for (const side of [-1, 1]) {
     isolate(flat);
     speed = r.max;
     x = center(0) + side * (width(0) / 2 + 85);
     for (let i = 0; i < 30; i++) update(0.02);
-    check(speed < 0.34 * r.max && speed > 0 && !crashes, 'deep snow drag ' + side);
+    check(speed < 0.34 * r.max && speed > 0 && !crashes, 'off-trail drag ' + side);
     refreshRunHud();
-    check($('notice').textContent.includes('DEEP SNOW'), 'missing powder warning');
+    check($('notice').textContent.includes('OFF TRAIL'), 'missing off-trail warning');
+    g.clearRect(0, 0, W, H);
+    drawForest();
+    const trees = g.getImageData(W / 2 - 25, P - 60, 50, 80).data;
+    check(trees.some(v => v), 'missing forest beside the trail ' + side);
     input = -side;
     for (let i = 0; i < 28; i++) update(0.02);
     input = 0;
@@ -852,5 +879,5 @@
   check(skierMeals === 1 && mammothMeals === 1, 'one of each meal');
   finish(false);
   check($('resultStats').children.length === 8, 'missing stats');
-  return { routes: realRuns.length, boards: $('boardRoute').length, parkCount, obstacleCount, skierMeals, mammothMeals };
+  return { routes: realRuns.length, boards: $('boardRoute').length, parkCount, obstacleCount, skierCount, skierMeals, mammothMeals };
 };

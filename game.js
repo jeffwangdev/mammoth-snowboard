@@ -85,7 +85,7 @@ const parkRails = {
   rail: { label: 'GRIND RAIL', deck: 6, half: 24, length: 170, lift: 15, points: 450, color: '#923571' },
 };
 const parkLine = ['small', 'rail', 'medium', 'box', 'large'];
-const powderWidth = 155, powderPace = 0.27;
+const offTrailWidth = 155, offTrailPace = 0.27;
 const gravity = 370, airScale = 0.72, ringRadius = 48, airSafeWidth = 0.65;
 const grindTrickBonus = 150, grindHopGrace = 0.24, minBonusGrind = 0.25;
 let parkSlot, grinding, grindExitUntil, grindTrick;
@@ -262,6 +262,9 @@ function populate() {
       const type = k < 0.40 ? 'skier' : (k < 0.70 && r.name !== 'Holiday') ? 'rock' : 'tree';
       const side = k < 0.2 || (k >= 0.4 && k < 0.7) ? -1 : 1;
       add(next, cc + side * rnd(ww * 0.30, ww * 0.68), type);
+      // Every sixth hazard has another skier on the opposite bank.
+      // Both stay outside the central line and share the same runout checks.
+      if (parkSlot % 12 === 1) add(next, cc - side * rnd(ww * 0.34, ww * 0.62), 'skier');
       next += r.gap * rnd(0.22, 0.30);
     }
     parkSlot++;
@@ -439,14 +442,14 @@ function treeHeight(o) {
   return 106 + 9 * Math.sin(o.z * 0.031);
 }
 
-function boardTouchesTop(o) {
-  if (!air || inv > 0 || o.used || o.eaten) return false;
+function boardTapHeight(o) {
+  if (!air || inv > 0 || o.used || o.eaten) return 0;
   const dz = o.z - world;
   // Allow either end of the board to brush the top across a physics step.
-  if (dz < -24 || dz > 48 || Math.abs(o.x - x) > 90) return false;
+  if (dz < -24 || dz > 48 || Math.abs(o.x - x) > 90) return 0;
   const pose = o.type === 'mammoth' ? mammothPose(o) : null;
   const image = pose ? pose.image : obstacleArt(o);
-  if (!image && o.type !== 'rock') return false;
+  if (!image && o.type !== 'rock') return 0;
   let [height, half] = topSurfaces[o.type];
   let dx = o.x - x;
   if (pose) {
@@ -458,13 +461,18 @@ function boardTouchesTop(o) {
     if (image === alpine.get('skierR')) dx -= 13;
   }
   const lift = air * airScale;
-  // Keep takeoff and landing collisions solid even on the shortest rocks.
-  return air >= 20 && Math.abs(dx) <= half + tapSide &&
-    lift >= height - tapDepth && lift <= height + tapAbove && dz <= height - lift + 40;
+  // On the way up, include the board's next quarter-second of rise.
+  // Stop at the apex and keep the same lateral, downhill and high-pass limits.
+  const ahead = clamp(az / gravity, 0, 0.25);
+  const rise = (az - gravity * ahead / 2) * ahead * airScale;
+  if ((air < 20 && az <= 0) || Math.abs(dx) > half + tapSide) return 0;
+  if (lift + rise < height - tapDepth || lift > height + tapAbove || dz > height - lift + 40) return 0;
+  return height;
 }
 
 function checkHazard(o) {
-  if (boardTouchesTop(o)) hitObstacle(o, true);
+  const height = boardTapHeight(o);
+  if (height) hitObstacle(o, true, height);
   else if (touchesHazard(o)) hitObstacle(o);
 }
 
@@ -512,12 +520,12 @@ function checkDeck(o, previousWorld, previousAir) {
   if (o.used) return;
   const { length, lift, deck } = parkRails[o.kind];
   if (world > o.z + length + 16) return;
-  // Catch a descending skim just above the paint, even at the board tips.
-  // The ground footprint still handles side impacts and low takeoffs.
+  // An ollie into the lip can tap the deck on the way up as well.
   const dx = o.x - x;
   const height = air * airScale;
-  if (air > 0 && previousAir > air && previousAir * airScale >= lift - 3 &&
-      height <= lift + 10 && Math.abs(dx) <= deck + tapSide) {
+  const rising = az > 0 && height <= lift + tapAbove;
+  const descending = previousAir > air && previousAir * airScale >= lift - 3 && height <= lift + 10;
+  if (air > 0 && (rising || descending) && Math.abs(dx) <= deck + tapSide) {
     hitObstacle(o, true);
   } else if (height <= lift && touchesFootprint(dx, o.z + length / 2 - world, deck + 4.5, length / 2)) {
     hitObstacle(o);
@@ -576,16 +584,16 @@ function update(dt) {
   if (!air) {
     // A bend can move the far edge past the rider during a jump. Restore
     // the ground bounds on landing without snapping the camera sideways.
-    const bounded = clamp(x, cc - ww - powderWidth, cc + ww + powderWidth);
+    const bounded = clamp(x, cc - ww - offTrailWidth, cc + ww + offTrailWidth);
     const maxCorrection = (r.max + 550) * dt;
     x += clamp(bounded - x, -maxCorrection, maxCorrection);
   }
   const off = Math.abs(x - cc) > ww;
-  const powder = off && air < 10;
-  const wanted = cruise * (1 - 0.35 * turn - 0.17 * carve) * (powder ? powderPace : 1);
+  const slowed = off && air < 10;
+  const wanted = cruise * (1 - 0.35 * turn - 0.17 * carve) * (slowed ? offTrailPace : 1);
   if (inv <= recoveryTime - stopTime) {
-    // Deep snow bites quickly. Keep normal steering and recovery on re-entry.
-    const braking = powder ? 4.5 : 2.1;
+    // Slow down quickly off the trail. Keep normal steering and recovery on re-entry.
+    const braking = slowed ? 4.5 : 2.1;
     speed += (Math.max(45, wanted) - speed) * dt * (wanted < speed ? braking : inv > 0 ? 2.45 : 3.25);
   }
   topSpeed = Math.max(speed, topSpeed);
@@ -706,7 +714,7 @@ function refreshRunHud() {
     ? (parkJumps[approaching.kind] || parkRails[approaching.kind] || parkJumps.medium).label + ' AHEAD'
     : legName(d);
   const bank = width(world) / 2 - Math.abs(x - center(world));
-  setText('notice', bank < 0 ? 'DEEP SNOW · RETURN TO TRAIL'
+  setText('notice', bank < 0 ? 'OFF TRAIL · CARVE IN'
     : tt > 0 ? toast : bank < 70 ? 'TRAIL EDGE · CARVE IN' : parkHint);
   const threat = $('pursuit');
   if (chase) {
@@ -718,7 +726,7 @@ function refreshRunHud() {
   setText('padLabel', grinding ? 'Tap to hop off · +' + grinding.earned : air
     ? 'Hold to steer · Flick to spin · ↕ Flip'
     : Math.abs(input) < 0.05
-      ? 'Drag to carve · Tap to jump'
+      ? 'Drag to carve · Tap or ↑ to ollie'
       : (input < 0 ? '◀ Left ' : 'Right ▶ ') + Math.round(Math.abs(input) * 100) + '%');
   const rail = $('edgeRail');
   const indicator = String(Math.round((air ? heldAirInput() : grinding ? 0 : input) * 100));
@@ -1010,7 +1018,7 @@ function drawForest() {
     for (const side of [-1, 1]) {
       // A traverse can put the centerline a full screen off to the side.
       // Fill to the visible edge, skipping rows of trees outside the view.
-      const bank = mid + side * (half + powderWidth + 65);
+      const bank = mid + side * (half + 18);
       const near = side === 1 ? -bank : bank - W;
       const startLayer = Math.max(0, Math.floor((near - 100) / 54));
       const endLayer = Math.ceil((near + W + 70) / 54);
@@ -1064,7 +1072,7 @@ function baby() {
   }
 }
 function draw() {
-  box(0, 0, W, H, '#c5dfee');
+  box(0, 0, W, H, '#b2cede');
   drawForest();
   let l = [],
     rr = [];
@@ -1074,25 +1082,6 @@ function draw() {
       w = width(z) / 2;
     l.push([cc - w, y]);
     rr.push([cc + w, y]);
-  }
-  // Cover overhanging branches on bends and distinguish the powder
-  // from the groomed trail with small drifts anchored to the slope.
-  for (const [bank, side] of [[l, -1], [rr, 1]]) {
-    if (bank.every(([px]) => side === 1 ? px > W : px < 0)) continue;
-    const outer = bank.map(([px, py]) => [px + side * powderWidth, py]);
-    poly(bank.concat(outer.reverse()), '#c5dfee');
-    for (let z = Math.floor((world - P) / 39) * 39; z < world - P + H + 12; z += 39) {
-      const y = P + z - world;
-      const dx = 80 + 49 * Math.sin(z * 1.37);
-      const px = sx(center(z)) + side * (width(z) / 2 + dx);
-      const span = 18 + 9 * Math.cos(z * 0.39);
-      g.beginPath();
-      g.moveTo(px - span, y);
-      g.quadraticCurveTo(px, y - 12, px + span, y);
-      g.quadraticCurveTo(px, y - 5, px - span, y);
-      g.fillStyle = '#e1f2fb';
-      g.fill();
-    }
   }
   if (!snowTint) {
     snowTint = g.createLinearGradient(0, 0, 0, H);
@@ -1272,6 +1261,10 @@ function bind(el) {
         trick(tx, ty);
         p.used = true;
       }
+    } else if (!p.air && p.y - e.clientY > Math.max(trickDistance, Math.abs(e.clientX - p.x))) {
+      jump();
+      // Consume the launch stroke so continuing upward cannot also flip.
+      p.used = true;
     } else if (steer === e.pointerId) input = clamp(input + dx / dragDistance, -1, 1);
     p.lx = e.clientX;
     p.ly = e.clientY;

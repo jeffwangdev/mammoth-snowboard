@@ -115,6 +115,27 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     assert ev("state==='play' && $('results').hidden")
     end_run()
     assert ev("state==='done' && !pauseDialog.open")
+    # Ground swipes ollie immediately, even on the small steering strip.
+    # Continuing the stroke and lifting must not also trigger an air trick.
+    for surface in ["#canvas", "#pad"]:
+        ev("start(realRuns[0]); objects=[]; next=nextCrossing=nextLandmark=nextMammoth=Infinity")
+        area = page.locator(surface).bounding_box()
+        cy = area["y"] + area["height"] / 2
+        touch("touchStart", [(1, px, cy)])
+        touch("touchMove", [(1, px + 2, cy - 18)])
+        assert ev("!air")
+        touch("touchMove", [(1, px + 3, cy - 44)])
+        page.wait_for_function("air > 0 && toast === 'OLLIE'")
+        touch("touchMove", [(1, px + 7, cy - 98)])
+        touch("touchEnd")
+        assert ev("air && !flipGoal && !goal && !points && !gestures.size")
+        if surface == "#canvas":
+            touch("touchStart", [(1, px, cy)])
+            touch("touchMove", [(1, px, cy - 60)])
+            touch("touchEnd")
+            assert ev("flipGoal < 0")
+        page.wait_for_function("air === 0")
+        assert ev("!crashes && !input && steer === null")
     # The same horizontal travel spins on a quick release or steers on hold.
     def launch():
         return ev("""() => {
