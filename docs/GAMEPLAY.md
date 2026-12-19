@@ -1,6 +1,6 @@
 # Gameplay quick reference
 
-V0.37 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
+V0.38 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
 
 | Area | Source | Behavior |
 | --- | --- | --- |
@@ -67,6 +67,6 @@ The run opens with a small center jump. Further down, park slots alternate with 
 
 Drag to carve and tap the hill or steering strip to ollie. In the air, release a horizontal swipe of more than 26 CSS pixels within 180 ms to spin. A shorter flick over 6 pixels nudges the landing. Vertical swipes trigger flips as soon as they cross the trick threshold.
 
-Hold a sideways drag for 180 ms to steer continuously. The rider moves up to 110 world pixels per second at 44 CSS pixels of drag. Move back to center to stop or across it to reverse. A held carve carries over a ramp. Release, cancellation, pause and landing end the air steering. The steering indicator follows the held direction.
+Hold a sideways drag for 180 ms to steer continuously. The rider moves up to 110 world pixels per second at 44 CSS pixels of drag. Move back to center to stop or across it to reverse. A held carve carries over a ramp. On landing, the active finger keeps control of the ground carve at the same steering strength. Releasing the drag, cancelling the touch, pausing or crashing clears the hold. The steering indicator follows the held direction.
 
 On a keyboard, use the arrows to steer on snow or spin in air, Space to jump, Z/X to flip and Escape to pause.

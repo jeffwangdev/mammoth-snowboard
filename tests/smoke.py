@@ -150,6 +150,30 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
         released = ev("x")
         page.wait_for_timeout(85)
         assert ev("air > 0 && !goal && !spinCount && gestures.size === 0") and ev("x") == released
+        page.wait_for_function("air === 0")
+        assert ev("!input && steer === null && !crashes")
+
+    # Keep a finger still through touchdown. Both full and partial holds
+    # should carry into the ground carve, including the steering indicator.
+    for dx in [-44, 22]:
+        launch()
+        # Holiday bends right during the big jump. Leave room on both sides
+        # so the course boundary doesn't push the rider back onto the trail.
+        ev("x += 300")
+        touch("touchStart", [(1, px, py)])
+        touch("touchMove", [(1, px + dx, py)])
+        page.wait_for_function("heldAirInput() !== 0")
+        amount = ev("heldAirInput()")
+        assert abs(amount - dx / 44) < 0.01
+        page.wait_for_function("air === 0")
+        assert ev("input") == amount and ev("steer !== null && !crashes && !spinCount")
+        assert ev("Number($('edgeRail').dataset.edge)") == round(amount * 100)
+        landed = ev("x")
+        page.wait_for_function("([x0,side]) => (x - x0) * side > 5", arg=[landed, 1 if dx > 0 else -1])
+        touch("touchMove", [(1, px - dx, py)])
+        page.wait_for_function("prior => input * prior < 0 && vx * prior < 0", arg=amount)
+        touch("touchEnd" if dx > 0 else "touchCancel")
+        assert ev("!air && !input && steer === null && gestures.size === 0")
 
     # Cancelling a quick swipe cannot commit a trick. A light nudge stays precise.
     origin = launch()
@@ -177,6 +201,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     origin = ev("x")
     page.wait_for_function("x0 => x > x0 + 10", arg=origin)
     page.wait_for_function("air === 0")
+    assert ev("input === 1 && vx > 0 && steer !== null")
     touch("touchEnd")
     assert ev("!air && !spinCount && !input && !crashes && gestures.size === 0")
     # With real mobile touch events, tap off a rail and swipe a spin.

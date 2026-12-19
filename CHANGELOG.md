@@ -1,5 +1,9 @@
 # Changelog
 
+## V0.38 — Carve through touchdown
+
+- Hold a sideways drag through landing to keep carving in the same direction. A partial drag carries into a gentler turn. Release to ride straight.
+
 ## V0.37 — Flick to spin, hold to steer
 
 - Flick sideways in the air and lift your finger to spin. Drag and hold to keep moving sideways until you release or land. Slide back through center to change direction.

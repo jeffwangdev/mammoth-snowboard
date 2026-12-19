@@ -582,13 +582,12 @@ function update(dt) {
       }
       grindTrick = false;
       spin = goal = points = grab = flip = flipGoal = 0;
-      for (let [id, p] of gestures) {
-        // A touch that crossed an aerial phase must never become a tap-to-jump.
-        p.air = true;
-        p.used = false;
-        if (steer === null) steer = id;
-      }
-      if (steer === null) input = keyboardEdge();
+      // Continue the active finger's carve without waiting for another move.
+      // The touch keeps its air flag so release cannot trigger a second jump.
+      const hold = heldAirSteering();
+      steer = hold?.id ?? gestures.keys().next().value ?? null;
+      input = hold?.amount ?? (steer === null ? keyboardEdge() : 0);
+      if (hold) vx = input * airSteerSpeed;
     }
   }
   populate();
@@ -1133,15 +1132,19 @@ function draw() {
 // Wait for release before committing a spin. A sideways drag held past
 // this window steers every physics step, even without more pointer events.
 const flickMs = 180, trickDistance = 26, dragDistance = 44, airSteerSpeed = 110;
-function heldAirInput() {
+function heldAirSteering() {
   const now = performance.now();
-  for (const p of gestures.values()) {
+  for (const [id, p] of gestures) {
     if (p.used || now - p.time < flickMs) continue;
     const dx = p.lx - p.tx + p.takeoffInput * dragDistance;
     if (Math.abs(dx) > Math.max(6, Math.abs(p.ly - p.ty)))
-      return clamp(dx / dragDistance, -1, 1);
+      return { id, amount: clamp(dx / dragDistance, -1, 1) };
   }
-  return 0;
+  return null;
+}
+
+function heldAirInput() {
+  return heldAirSteering()?.amount ?? 0;
 }
 
 function finishAirSwipe(p, e) {
