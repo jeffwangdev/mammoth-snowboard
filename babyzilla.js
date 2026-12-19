@@ -1,6 +1,6 @@
 'use strict';
 
-// Local coordinates are relative to the bow tie, in 600-wide canvas pixels.
+// Local coordinates are relative to the bow tie, in world pixels.
 const shoulder = 39, grabRange = 108, armLength = 74;
 const gripAt = 0.14, releaseAt = 0.41, snapAt = 0.76, mealDuration = 1.27;
 const catchPace = 1.34, catchDuration = mealDuration * catchPace;

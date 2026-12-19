@@ -1,5 +1,10 @@
 # Changelog
 
+## V0.36 — Wider mountain view and midair steering
+
+- The mountain view is zoomed out 15%. The route map, stats and touch controls retain their screen sizes.
+- Drag a little left or right in the air to adjust the landing. Move farther to spin. Sideways movement stops when your finger stops. Vertical swipes still flip.
+
 ## V0.35 — Wider slopes and sharper carves
 
 - The groomed trail is 15% wider on every run. Cruising speed is 10% lower. The two Road Runner routes still take about five minutes on a clean ride.

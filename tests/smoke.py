@@ -115,6 +115,37 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     assert ev("state==='play' && $('results').hidden")
     end_run()
     assert ev("state==='done' && !pauseDialog.open")
+    # Short drags steer without a trick. Holding, releasing or cancelling
+    # must not carry the rider sideways, even after a carved takeoff.
+    def launch():
+        return ev("""() => {
+            start(realRuns[0]); objects=[]; next=nextCrossing=nextLandmark=nextMammoth=Infinity;
+            vx=280; edge=0.7; jump(parkJumps.large);
+            return x;
+        }""")
+    for side in [-1, 1]:
+        origin = launch()
+        touch("touchStart", [(1, px, py)])
+        page.wait_for_timeout(65)
+        assert ev("x") == origin
+        touch("touchMove", [(1, px + side * 20, py)])
+        page.wait_for_function("x !== takeoffX")
+        nudged = ev("x")
+        assert 0 < (nudged - origin) * side < 20 and ev("!goal && !flipGoal")
+        page.wait_for_timeout(90)
+        assert ev("x") == nudged
+        touch("touchMove", [(1, px - side * 110, py)])
+        page.wait_for_function("Math.abs(x - takeoffX) === maxAirShift")
+        assert ev("Math.sign(goal)") == -side
+        touch("touchCancel" if side < 0 else "touchEnd")
+        released = ev("x")
+        page.wait_for_timeout(85)
+        assert ev("air > 0 && gestures.size === 0") and ev("x") == released
+    origin = launch()
+    touch("touchStart", [(1, px, py)])
+    touch("touchMove", [(1, px + 4, py - 55)])
+    touch("touchEnd")
+    assert ev("flipGoal < 0 && !goal") and ev("x") == origin
     # With real mobile touch events, tap off a rail and swipe a spin.
     ev("""() => {
         start(realRuns[0]); objects=[]; next=nextCrossing=nextLandmark=nextMammoth=Infinity;
@@ -123,9 +154,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     }""")
     page.touchscreen.tap(px, py)
     assert ev("air > 0 && grindTrick && !grinding")
+    origin = ev("x")
     touch("touchStart", [(1, px, py)])
     touch("touchMove", [(1, px + 48, py)])
     touch("touchEnd")
+    assert ev("x") > origin
     page.wait_for_function("landings===1 && toast==='GRIND COMBO +500'")
     end_run()
     page.reload()
@@ -149,7 +182,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
         assert ev("$('pad').getBoundingClientRect().bottom<=innerHeight+1")
         assert ev("$('pause').getBoundingClientRect().right<=innerWidth && $('pause').clientHeight>=40")
         assert page.locator("#play button").count() == 1
-        assert ev("sx(x)===W/2 && H===c.height")
+        assert ev("sx(x)===W/2 && H===c.height && W===c.width")
+        assert ev("Math.abs(600/W - 0.85) < 0.001")
+        assert ev("Math.abs(clamp(600*c.clientHeight/c.clientWidth,760,1200)/H - 0.85) < 0.001")
         ev("score=19900; caught=true;finish(false)")
         assert ev("document.documentElement.scrollWidth<=innerWidth")
         assert ev("$('back').getBoundingClientRect().bottom<=innerHeight"), (w, h)

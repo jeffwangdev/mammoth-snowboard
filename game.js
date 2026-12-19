@@ -2,17 +2,21 @@
 const $ = (id) => document.getElementById(id),
   c = $('canvas'),
   g = c.getContext('2d'),
-  W = 600,
+  hudWidth = 600,
+  worldZoom = 0.85,
+  W = Math.round(hudWidth / worldZoom),
   clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   rnd = (a, b) => a + Math.random() * (b - a);
-// The board anchor sits just below the visual center of the riding art.
-// Size the visible world to the phone without tying course width to it.
+// Expand the visible world in both axes. Physics and sprite sizes stay in
+// world pixels, while the route overlay retains its original display size.
+c.width = W;
 let H = c.height,
   P = H / 2 + 26,
   snowTint;
 function fitCamera() {
   if (!c.clientWidth || !c.clientHeight) return;
-  const height = clamp(Math.round((W * c.clientHeight) / c.clientWidth), 760, 1200);
+  const viewHeight = clamp(hudWidth * c.clientHeight / c.clientWidth, 760, 1200);
+  const height = Math.round(viewHeight / worldZoom);
   if (H === height) return;
   c.height = H = height;
   P = H / 2 + 26;
@@ -29,7 +33,7 @@ let chase = false,
   caught = false,
   rings = 0,
   grabStyle = 0,
-  airSteer = 0,
+  takeoffX,
   spinCount = 0;
 let records = {};
 try {
@@ -98,8 +102,7 @@ function parkRing(z, ramp) {
   };
 }
 function parkJumpLane(z, ringZ, wantedX) {
-  // Line up the ramp and hoop inside the airborne edge-assist corridor.
-  // A sharp traverse can otherwise pull a centered rider off the hoop.
+  // Keep a straight flight through the hoop clear of both trail edges.
   const finish = ringZ + r.max * 0.43;
   const samples = Math.ceil((finish - z) / 45);
   const bypass = width(z) / 2 - 192;
@@ -180,7 +183,6 @@ function start(t) {
   caught = false;
   rings = 0;
   grabStyle = 0;
-  airSteer = 0;
   spinCount = 0;
   nextCrossing = 1400;
   nextLandmark = 180;
@@ -211,7 +213,7 @@ function add(z, x, type, detail = {}) {
 }
 function populate() {
   // Generate complete feature lanes ahead of the visible slope and lift crossings.
-  while (next < world + Math.max(H - P + 440, 1130)) {
+  while (next < world + crossingLookahead() + 200) {
     if (next > r.finishZ - 205) break;
     if (atStation(next)) {
       next += 160;
@@ -279,11 +281,12 @@ function jump(profile) {
   spin = goal = grab = points = flip = flipGoal = 0;
   grabUsed = false;
   spinCount = 0;
-  airSteer = 0;
-  input = 0;
+  takeoffX = x;
+  vx = input = 0;
   steer = null;
   for (let p of gestures.values()) {
     p.air = true;
+    p.nudging = false;
     p.tx = p.lx;
     p.ty = p.ly;
     p.used = false;
@@ -503,22 +506,22 @@ function update(dt) {
   const cruise = r.max * routeSample(world, 'pace');
   const lateral = Math.min(400, 140 + speed * 0.58);
   const across = lateral + (Math.min(550, cruise * 0.9) - lateral) * carve;
-  vx +=
-    (edge * across - vx) *
-    (1 - Math.exp(-dt * (air > 0 ? 1.4 : command === 0 ? 14 : 8)));
-  if (air > 0) {
-    let future = center(world + speed * 0.35),
-      half = width(world + speed * 0.35) / 2;
-    let safe = clamp(x, future - half * airSafeWidth, future + half * airSafeWidth);
-    vx += (clamp((safe - x) * 3, -170, 170) - vx) * Math.min(1, dt * 5);
-  }
   if (grinding) {
     x += (grinding.x - x) * Math.min(1, dt * 18);
     vx = 0;
-  } else x += vx * dt;
+  } else if (!air) {
+    vx += (edge * across - vx) * (1 - Math.exp(-dt * (command === 0 ? 14 : 8)));
+    x += vx * dt;
+  }
   let cc = center(world),
     ww = width(world) / 2;
-  x = clamp(x, cc - ww - 155, cc + ww + 155);
+  if (!air) {
+    // A bend can move the far edge past the rider during a jump. Restore
+    // the ground bounds on landing without snapping the camera sideways.
+    const bounded = clamp(x, cc - ww - 155, cc + ww + 155);
+    const maxCorrection = (r.max + 550) * dt;
+    x += clamp(bounded - x, -maxCorrection, maxCorrection);
+  }
   let off = Math.abs(x - cc) > ww;
   const wanted =
     cruise *
@@ -657,7 +660,7 @@ function refreshRunHud() {
     setText('pursuitText', (urgent ? 'CLOSE CALL · ' : 'BABYZILLA · ') + Math.round(gap * 0.14) + ' m back');
   }
   setText('padLabel', grinding ? 'Tap to hop off · +' + grinding.earned : air
-    ? '↔ Spin · ↕ Flip'
+    ? '↔ Steer / Spin · ↕ Flip'
     : Math.abs(input) < 0.05
       ? 'Drag to carve · Tap to jump'
       : (input < 0 ? '◀ Left ' : 'Right ▶ ') + Math.round(Math.abs(input) * 100) + '%');
@@ -886,8 +889,12 @@ function towerPosition(z, side) {
     return { type: 'tower', x: tx, z: base, used: false };
   }
 }
+function crossingLookahead() {
+  // Account for the earlier crossing site and the height above the snow.
+  return Math.max(930, H - P + 450);
+}
 function placeTowers() {
-  while (nextCrossing < world + 930) {
+  while (nextCrossing < world + crossingLookahead()) {
     const slot = nextCrossing;
     nextCrossing += crossingInterval;
     // Try an earlier crossing if an obstacle occupies the first site.
@@ -1097,10 +1104,13 @@ function draw() {
     drawPursuer();
     return;
   }
+  g.save();
+  g.scale(W / hudWidth, W / hudWidth);
   drawRouteMap();
   box(15, 12, 570, 5, '#a5c6d7');
   box(15, 12, 570 * clamp(d / r.len, 0, 1), 5, '#268c88');
   if (r.station) box(12 + (570 * r.station) / r.len, 8, 6, 13, '#d85d29');
+  g.restore();
   let yy = r.finishZ - world + P;
   if (yy < H + 100) {
     let xx = sx(center(r.finishZ));
@@ -1119,6 +1129,19 @@ function draw() {
     );
   }
 }
+// Displacement follows horizontal finger travel, never time held or spin
+// progress. Limit each side to less than the reach of a centered ring.
+const maxAirShift = 48;
+function steerInAir(p, dx, dy, tx, ty) {
+  if (Math.abs(dx) <= Math.abs(dy)) return;
+  if (!p.nudging) {
+    if (Math.abs(tx) <= 6 || Math.abs(tx) <= Math.abs(ty)) return;
+    p.nudging = true;
+    dx = tx;
+  }
+  x = clamp(x + dx * 0.65, takeoffX - maxAirShift, takeoffX + maxAirShift);
+}
+
 function bind(el) {
   el.addEventListener('pointerdown', (e) => {
     if (state !== 'play' || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -1132,6 +1155,7 @@ function bind(el) {
       tx: e.clientX,
       ty: e.clientY,
       air: air > 0,
+      nudging: false,
       used: false,
       moved: false,
       time: performance.now(),
@@ -1145,11 +1169,12 @@ function bind(el) {
     let p = gestures.get(e.pointerId);
     if (!p || state !== 'play') return;
     e.preventDefault();
-    let dx = e.clientX - p.lx;
+    const dx = e.clientX - p.lx;
     if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 7) p.moved = true;
     if (air) {
-      let tx = e.clientX - p.tx,
+      const tx = e.clientX - p.tx,
         ty = e.clientY - p.ty;
+      steerInAir(p, dx, e.clientY - p.ly, tx, ty);
       if (!p.used && Math.hypot(tx, ty) > 26) {
         trick(tx, ty);
         p.used = true;
