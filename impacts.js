@@ -4,9 +4,12 @@
 // stops while paused and a fresh run discards the obstacle and its effect.
 const skierFallTime = 0.88;
 
-let stompTime = -Infinity, stompLift = 0;
+const barrelTapPoints = 200;
+let stompTime = -Infinity, stompLift = 0, tapCount = 0;
 
 function hitObstacle(o, stomp = false, topHeight = 0) {
+  // Each obstacle pays once, even when the board overlaps for several frames.
+  if (o.used || o.eaten) return;
   o.used = true;
   const side = Math.sign(o.x - x) || Math.sign(edge) || 1;
   if (o.type === 'skier') {
@@ -28,7 +31,12 @@ function hitObstacle(o, stomp = false, topHeight = 0) {
   }
   if (snack?.target === o) snack = null;
   if (stomp) {
-    // A small pop off the top, without resetting steering or pending tricks.
+    // Bank each contact immediately, outside the landing multiplier.
+    tapCount++;
+    score += barrelTapPoints;
+    const label = tapCount === 1 ? 'BARREL TAP' : 'BARREL TAP #' + tapCount;
+    msg(label + ' +' + barrelTapPoints);
+    // Restart the pop on every new contact, even during the previous tap.
     stompTime = rideTime;
     // Tuck the board up to meet an early contact. The jump arc stays intact.
     stompLift = clamp(topHeight - air * airScale - tapDepth, 0, 28);

@@ -184,7 +184,7 @@ function start(t) {
   caught = false;
   rings = 0;
   grabStyle = 0;
-  spinCount = 0;
+  spinCount = tapCount = 0;
   nextCrossing = 1400;
   nextLandmark = 180;
   next = 400;
@@ -285,7 +285,7 @@ function jump(profile) {
   launchSpeed = az;
   spin = goal = grab = points = flip = flipGoal = 0;
   grabUsed = false;
-  spinCount = 0;
+  spinCount = tapCount = 0;
   for (const [id, p] of gestures) {
     p.air = true;
     // A finger still holding a carve can keep steering over a ramp.

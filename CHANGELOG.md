@@ -1,5 +1,10 @@
 # Changelog
 
+## V0.43 — Barrel tap chains
+
+- Each distinct obstacle you tap earns 200 points immediately. The on-screen message numbers consecutive taps in the same jump.
+- Tap points survive a wipeout. Rings, spins and flips still pay their usual bonuses on a clean landing.
+
 ## V0.42 — More deliberate swipe-up ollies
 
 - A sideways drag stays a carve even if your thumb drifts up or reverses direction. Tap or start a fresh, straight upward swipe to ollie.

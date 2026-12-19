@@ -1,6 +1,6 @@
 # Gameplay quick reference
 
-V0.42 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
+V0.43 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
 
 | Area | Source | Behavior |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ V0.42 runs as classic scripts in the order listed at the end of index.html. Edit
 - The hand closes after 0.14 seconds. A skier or mammoth must have passed Adam by at least 16 downhill pixels and be within 108 pixels of the chosen shoulder at both approach and contact. Targets within 42 pixels of center must be reachable by both hands. The grip uses the current skier pose or mammoth jump and sway.
 - Her sleeves extend up to 74 pixels. She leans into longer grabs while keeping the 108-pixel range. The cable and cabins share a layer. It moves behind the rider as the board clears the span at his lateral position, then behind Babyzilla as her feet clear it in her lane. A jump uses the board’s position on the snow for this comparison.
 - Babyzilla releases at 0.41 seconds, bites at 0.76 seconds and finishes giggling at 1.27 seconds. A new grab can start 0.16 seconds after the bite. The rider catch freezes play and stretches the sequence to 1.70 seconds. Reduced motion suppresses the zoom, spin, recoil and flying droplets.
-- V0.42 keeps the V0.21 run format and ruleset 1 for shared scores.
+- V0.43 keeps the V0.21 run format and ruleset 1 for shared scores.
 
 ## Camera and trail
 
@@ -61,7 +61,7 @@ Signs and groomers alternate every 1200 pixels starting at 180. Lift crossings u
 
 A missing obstacle sprite cannot cause a crash. Rocks are drawn directly. At 20 units of air or higher the rider clears ordinary ground collisions. Tower shafts remain solid up to their rollers. Ramp chevrons point down the screen toward the landing. Ramps use their drawn width and rings have a 55-pixel horizontal reach. Forest layers and lodge artwork are decorative.
 
-An airborne board can tap a visible top. `boardTapHeight` adds 25 pixels of sideways reach to the upper surface and accepts the board from 28 pixels below to 16 above it. On ascent, the lower bound includes up to 0.25 seconds of projected rise, capped at the apex. The contact pose compensates for early taps by up to 28 pixels. Level and descending taps still require at least 20 units of air. The obstacle base must be within 24 pixels behind or 48 ahead and the projected board must be close enough to the top. Leaning helmets, swaying mammoths and varying tree heights follow the drawn poses. Rail and box taps extend 25 pixels beyond either side of the deck and up to 16 pixels above it on ascent or 10 on descent. A tap consumes the obstacle once, plays its reaction, and lifts the board with a minimum upward speed of 48. Steering and pending trick points continue. Starting another trick takes priority over the 0.28-second tap animation.
+An airborne board can tap a visible top. `boardTapHeight` adds 25 pixels of sideways reach to the upper surface and accepts the board from 28 pixels below to 16 above it. On ascent, the lower bound includes up to 0.25 seconds of projected rise, capped at the apex. The contact pose compensates for early taps by up to 28 pixels. Level and descending taps still require at least 20 units of air. The obstacle base must be within 24 pixels behind or 48 ahead and the projected board must be close enough to the top. Leaning helmets, swaying mammoths and varying tree heights follow the drawn poses. Rail and box taps extend 25 pixels beyond either side of the deck and up to 16 pixels above it on ascent or 10 on descent. A tap consumes the obstacle once, plays its reaction, and lifts the board with a minimum upward speed of 48. Each distinct obstacle, rail or box tapped pays 200 points immediately, even if the rider later crashes. Each new contact restarts the animation and increments the tap count, which resets at takeoff. There is no cooldown between different obstacles. Tap points are separate from the landing multiplier and grind combo bonus. Steering and pending trick points continue. Starting another trick takes priority over the 0.28-second tap animation.
 
 impacts.js uses the ride clock for collision reactions. Struck trees shake and drop clumps of snow. Skiers fall prone and slide downhill along the combined approach and contact direction. They shout and become available for grabs again after standing up at 0.88 seconds. Exploded mammoths cannot be grabbed. Reduced motion shortens the slide, holds the board contact pose and limits shaking and particles.
 

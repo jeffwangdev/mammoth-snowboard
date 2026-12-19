@@ -216,6 +216,8 @@
       for (let i = 0; i < 20 && world < 90; i++) update(0.02);
       check(!crashes && speed > 0 && !inv && air && points === 500, type + ' disrupted jump ' + mode);
       check(!!o.used === (mode === 'tap') && Number.isFinite(stompTime) === !!o.used, type + ' ' + mode);
+      const bonus = mode === 'tap' ? 200 : 0;
+      check(Math.abs(score - world * 0.035 - bonus) < 0.01, type + ' tap score ' + mode);
       if (mode !== 'tap') continue;
       if (['tree', 'skier', 'mammoth'].includes(type)) check(o.hit?.time === stompTime, type + ' tap reaction');
       const first = stompTime;
@@ -421,6 +423,7 @@
     jump();
     while (world < lip.z && !crashes) update(0.02);
     check(lip.used && air && az > 0 && stompTime === rideTime && !grinding && !crashes, kind + ' rising tap');
+    check(tapCount === 1 && Math.abs(score - world * 0.035 - 200) < 0.01, kind + ' tap points');
     isolate(realRuns[0]);
     const deck = add(0, x, 'grind', { kind });
     world = 50;
@@ -497,6 +500,36 @@
   // Hold the same edge on flat snow to isolate the full-swipe response.
   const flat = { ...realRuns[0], line: realRuns[0].line.map(p =>
     ({ ...p, sideways: 0, offset: 300, pace: 1 })) };
+  // One unbroken ollie. The second contact arrives before the first
+  // animation finishes. A spin between contacts must not reset the chain.
+  isolate(flat);
+  speed = r.max;
+  const chain = [add(28, x, 'grind', { kind: 'rail' }), add(140, x, 'skier'), add(305, x, 'sign')];
+  jump();
+  let lastTap = -Infinity;
+  for (const [i, target] of chain.entries()) {
+    for (let tick = 0; tick < 50 && air && !target.used; tick++) update(0.02);
+    check(air && !crashes && target.used && tapCount === i + 1, 'tap chain ' + i);
+    check(stompTime > lastTap && stompTime === rideTime, 'tap animation restart');
+    if (i === 1) check(stompTime - lastTap < 0.28, 'overlapping taps too far apart');
+    check(toast === (i ? 'BARREL TAP #' + (i + 1) : 'BARREL TAP') + ' +200', 'tap notice');
+    check(Math.abs(score - world * 0.035 - 200 * (i + 1)) < 0.01, 'tap paid more than once');
+    lastTap = stompTime;
+    if (i === 1) trick(100, 0);
+  }
+  check(points === 350, 'tap changed pending spin');
+  for (let tick = 0; tick < 120 && air; tick++) update(0.02);
+  check(!air && !crashes && landings === 1 && Math.abs(score - world * 0.035 - 950) < 0.01,
+    'tap and spin payout');
+  jump();
+  check(!tapCount, 'tap chain carried into next jump');
+  add(world + 60, x, 'rock');
+  for (let tick = 0; tick < 15 && !tapCount; tick++) update(0.02);
+  check(tapCount === 1 && toast === 'BARREL TAP +200', 'fresh tap after landing');
+  const banked = score;
+  crash();
+  check(score === banked, 'lost banked tap on crash');
+
   for (const side of [-1, 1]) {
     for (const amount of [0.5, 1]) {
       isolate(flat);
