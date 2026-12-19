@@ -1,6 +1,6 @@
 # Gameplay quick reference
 
-V0.41 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
+V0.42 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
 
 | Area | Source | Behavior |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ V0.41 runs as classic scripts in the order listed at the end of index.html. Edit
 - The hand closes after 0.14 seconds. A skier or mammoth must have passed Adam by at least 16 downhill pixels and be within 108 pixels of the chosen shoulder at both approach and contact. Targets within 42 pixels of center must be reachable by both hands. The grip uses the current skier pose or mammoth jump and sway.
 - Her sleeves extend up to 74 pixels. She leans into longer grabs while keeping the 108-pixel range. The cable and cabins share a layer. It moves behind the rider as the board clears the span at his lateral position, then behind Babyzilla as her feet clear it in her lane. A jump uses the board’s position on the snow for this comparison.
 - Babyzilla releases at 0.41 seconds, bites at 0.76 seconds and finishes giggling at 1.27 seconds. A new grab can start 0.16 seconds after the bite. The rider catch freezes play and stretches the sequence to 1.70 seconds. Reduced motion suppresses the zoom, spin, recoil and flying droplets.
-- V0.41 keeps the V0.21 run format and ruleset 1 for shared scores.
+- V0.42 keeps the V0.21 run format and ruleset 1 for shared scores.
 
 ## Camera and trail
 
@@ -69,7 +69,7 @@ impacts.js uses the ride clock for collision reactions. Struck trees shake and d
 
 The run opens with a small center jump. Further down, park slots alternate with hazards. The layout keeps the V0.40 park and obstacle spacing. Every sixth hazard slot includes an extra skier in the opposite lane. A hazard within 125 pixels of the feature lane leaves at least 120 pixels for the approach. A 120-pixel buffer after the jump arc compensates for shorter flights at the slower speed. Ride through a small, medium, or big ramp to launch automatically; the size controls airtime. Golden rings are placed near the peak of each launch arc and add points on a clean landing. Line up with the entry wedge to ride a rail or fun box automatically. After missing the entrance, the board can still strike either side along the full deck. Jump above the 15-pixel rail or 8-pixel box to clear it. A full grind awards 450 or 250 points respectively, and hopping off early keeps points already earned. Hop off after riding a quarter of the deck (or within 0.24 seconds after the end) and land a spin or flip for a 150-point combo bonus. Features leave space to bypass and stay clear of the McCoy fork and finish.
 
-Drag to carve. Tap or swipe up on the hill or steering strip to ollie. The ollie starts when upward travel exceeds 26 CSS pixels and dominates sideways travel. The launch stroke is consumed so a flip needs a fresh swipe. In the air, release a horizontal swipe of more than 26 CSS pixels within 180 ms to spin. A shorter flick over 6 pixels nudges the landing. Vertical swipes trigger flips as soon as they cross the trick threshold.
+Drag to carve. Tap or swipe up on the hill or steering strip to ollie. A swipe-up ollie requires at least 36 CSS pixels of upward travel. Moving more than 14 CSS pixels to either side of the starting point commits that finger to carving on the ground until release, even if it returns to center. The launch stroke is consumed so a flip needs a fresh swipe. In the air, release a horizontal swipe of more than 26 CSS pixels within 180 ms to spin. A shorter flick over 6 pixels nudges the landing. Vertical swipes trigger flips as soon as they cross the trick threshold.
 
 Hold a sideways drag for 180 ms to steer continuously. The rider moves up to 110 world pixels per second at 44 CSS pixels of drag. Move back to center to stop or across it to reverse. A held carve carries over a ramp. On landing, the active finger keeps control of the ground carve at the same steering strength. Releasing the drag, cancelling the touch, pausing or crashing clears the hold. The steering indicator follows the held direction.
 

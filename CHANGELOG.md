@@ -1,5 +1,9 @@
 # Changelog
 
+## V0.42 — More deliberate swipe-up ollies
+
+- A sideways drag stays a carve even if your thumb drifts up or reverses direction. Tap or start a fresh, straight upward swipe to ollie.
+
 ## V0.41 — Swipe-up ollies and rising board taps
 
 - Tap or swipe up on the ground to ollie. A fresh up swipe in the air starts a backflip.

@@ -1202,6 +1202,7 @@ function draw() {
 // Wait for release before committing a spin. A sideways drag held past
 // this window steers every physics step, even without more pointer events.
 const flickMs = 180, trickDistance = 26, dragDistance = 44, airSteerSpeed = 110;
+const ollieDistance = 36, ollieSideLimit = 14;
 function heldAirSteering() {
   const now = performance.now();
   for (const [id, p] of gestures) {
@@ -1241,6 +1242,7 @@ function bind(el) {
       takeoffInput: 0,
       used: false,
       moved: false,
+      carving: false,
       time: performance.now(),
     });
     if (!air && steer === null) {
@@ -1261,11 +1263,15 @@ function bind(el) {
         trick(tx, ty);
         p.used = true;
       }
-    } else if (!p.air && p.y - e.clientY > Math.max(trickDistance, Math.abs(e.clientX - p.x))) {
-      jump();
-      // Consume the launch stroke so continuing upward cannot also flip.
-      p.used = true;
-    } else if (steer === e.pointerId) input = clamp(input + dx / dragDistance, -1, 1);
+    } else {
+      // Remember a carve even if the finger later crosses its starting x.
+      if (Math.abs(e.clientX - p.x) > ollieSideLimit) p.carving = true;
+      if (!p.air && !p.carving && p.y - e.clientY >= ollieDistance) {
+        jump();
+        // Consume the launch stroke so continuing upward cannot also flip.
+        p.used = true;
+      } else if (steer === e.pointerId) input = clamp(input + dx / dragDistance, -1, 1);
+    }
     p.lx = e.clientX;
     p.ly = e.clientY;
   });
