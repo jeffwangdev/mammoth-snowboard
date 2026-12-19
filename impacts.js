@@ -7,6 +7,57 @@ const skierFallTime = 0.88;
 const barrelTapPoints = 200;
 let stompTime = -Infinity, stompLift = 0, tapCount = 0;
 
+// Debris joins the depth sort, never the hazard or course generation lists.
+let droppedBeers = [];
+function dropBeers() {
+  const drift = clamp(vx * 0.12, -35, 35);
+  for (const side of [-1, 1]) {
+    const can = {
+      type: 'beer', side, time: rideTime, startX: x + side * 14, startZ: world,
+      dx: side * 99 + drift, dz: side < 0 ? 48 : 77,
+    };
+    tumbleBeer(can);
+    droppedBeers.push(can);
+  }
+}
+
+function tumbleBeer(can) {
+  if (can.settled) return;
+  const { side, time, startX, startZ, dx, dz } = can;
+  const age = reducedFX.matches ? 1 : rideTime - time;
+  const flight = side < 0 ? 0.46 : 0.52;
+  const t = Math.min(1, age / flight);
+  const bounce = clamp((age - flight) / 0.22, 0, 1);
+  const slide = 1 - (1 - clamp((age - flight) / 0.38, 0, 1)) ** 2;
+  // Throw from pocket height, bounce once, then skid to a fixed spot on the snow.
+  can.height = (1 - t) * (29 + 135 * t) + 38 * bounce * (1 - bounce);
+  can.angle = side * (0.2 + 6 * t + 1.65 * slide) - 0.24;
+  can.x = startX + dx * (0.73 * t + 0.27 * slide);
+  can.z = startZ + dz * (0.73 * t + 0.27 * slide);
+  can.settled = slide === 1;
+}
+
+function drawBeer(can) {
+  const ink = '#203346';
+  oval(3, 1, 13, 5, '#6392af88');
+  g.translate(0, -7 - can.height);
+  g.rotate(can.angle);
+  g.fillStyle = '#c4d3db';
+  g.strokeStyle = ink;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.roundRect(-7, -12, 14, 24, 4);
+  g.fill();
+  g.stroke();
+  box(-5, -9, 5, 18, '#fff');
+  poly([[-7, -1], [7, -7], [7, 1], [-7, 6]], '#d62226');
+  line(-4, 6, 5, 3, '#ffb52c', 2);
+  line(-5, 10, 5, 10, '#758d9f', 1.5);
+  oval(0, -11, 7, 3.5, ink);
+  oval(0, -11, 5.5, 2, '#eff8fc');
+  oval(-1, -11, 2.5, 1.3, '#596975');
+}
+
 function hitObstacle(o, stomp = false, topHeight = 0) {
   // Each obstacle pays once, even when the board overlaps for several frames.
   if (o.used || o.eaten) return;

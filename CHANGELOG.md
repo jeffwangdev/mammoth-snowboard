@@ -1,5 +1,12 @@
 # Changelog
 
+## V0.45 — Shorter jumps, scenic lifts and spilled beers
+
+- Ollies, rail hops and ramp jumps spend about 20% less time in the air. Rings sit closer to the ramps so a straight run at cruising speed goes through the center.
+- Ride up with Adam in a new illustrated chair or Panorama gondola. Watch the returning lift pass against the Sierra skyline.
+- Adam gets back up in 1.45 seconds, down from 1.65. He slides more slowly while he recovers.
+- Each wipeout shakes two beers out of his pockets. They bounce and stay on the snow where they land.
+
 ## V0.44 — Diagonal ollies and wider trails
 
 - Swipe farther up than sideways to ollie in either direction. At exactly 45° the rider keeps carving.

@@ -76,9 +76,9 @@ function setText(id, value) {
 }
 // Arcade terrain park. Each feature has a clear bypass and a distinct silhouette.
 const parkJumps = {
-  small: { label: 'SMALL JUMP', half: 42, depth: 23, launch: 294, color: '#16826f' },
-  medium: { label: 'MEDIUM JUMP', half: 55, depth: 30, launch: 350, color: '#186897' },
-  large: { label: 'BIG JUMP', half: 72, depth: 44, launch: 430, color: '#bf501c' },
+  small: { label: 'SMALL JUMP', half: 42, depth: 23, launch: 368, color: '#16826f' },
+  medium: { label: 'MEDIUM JUMP', half: 55, depth: 30, launch: 438, color: '#186897' },
+  large: { label: 'BIG JUMP', half: 72, depth: 44, launch: 538, color: '#bf501c' },
 };
 const parkRails = {
   box: { label: 'FUN BOX', deck: 23, half: 33, length: 130, lift: 8, points: 250, color: '#167a73' },
@@ -86,7 +86,8 @@ const parkRails = {
 };
 const parkLine = ['small', 'rail', 'medium', 'box', 'large'];
 const offTrailWidth = 155, offTrailPace = 0.27;
-const gravity = 370, airScale = 0.72, ringRadius = 48, airSafeWidth = 0.65;
+// Raise launch speeds by 25% and gravity by its square to keep peak heights.
+const gravity = 580, airScale = 0.72, ringRadius = 48, airSafeWidth = 0.65;
 const grindTrickBonus = 150, grindHopGrace = 0.24, minBonusGrind = 0.25;
 let parkSlot, grinding, grindExitUntil, grindTrick;
 
@@ -194,6 +195,7 @@ function start(t) {
   grindTrick = false;
   objects = [];
   tracks = [];
+  droppedBeers = [];
   snow = [];
   clear();
   $('menu').hidden = true;
@@ -232,7 +234,8 @@ function populate() {
       const ring = ramp ? parkRing(next, ramp) : null;
       const end = ring ? ring.z : next + rail.length;
       // Leave the McCoy fork and the finish clear, even when the launch itself is outside them.
-      const runout = ramp ? next + 2 * ramp.launch / gravity * r.max * 1.1 : end + r.max;
+      // Keep the same park spacing, giving the shorter jumps more room after landing.
+      const runout = ramp ? next + 2 * ramp.launch / gravity * r.max * 1.375 : end + r.max;
       if (atStation(next, runout) || runout > r.finishZ - 140) {
         next += 190;
         continue;
@@ -281,7 +284,7 @@ function jump(profile) {
   grindExitUntil = 0;
   air = 1 + (ride ? parkRails[ride.kind].lift / airScale : 0);
   stompTime = -Infinity;
-  az = profile?.launch ?? (railHop ? 270 : 250);
+  az = profile?.launch ?? (railHop ? 338 : 313);
   launchSpeed = az;
   spin = goal = grab = points = flip = flipGoal = 0;
   grabUsed = false;
@@ -569,7 +572,9 @@ function update(dt) {
   const carve = air || grinding ? 0 : ease((turn - 0.75) / 0.25);
   const cruise = r.max * routeSample(world, 'pace');
   const lateral = Math.min(400, 140 + speed * 0.58);
-  const across = lateral + (Math.min(550, cruise * 0.9) - lateral) * carve;
+  // Limit the glide in both directions until the get-up animation finishes.
+  const mobility = inv > 0 && !air ? 0.7 : 1;
+  const across = (lateral + (Math.min(550, cruise * 0.9) - lateral) * carve) * mobility;
   if (grinding) {
     x += (grinding.x - x) * Math.min(1, dt * 18);
     vx = 0;
@@ -590,7 +595,7 @@ function update(dt) {
   }
   const off = Math.abs(x - cc) > ww;
   const slowed = off && air < 10;
-  const wanted = cruise * (1 - 0.35 * turn - 0.17 * carve) * (slowed ? offTrailPace : 1);
+  const wanted = cruise * mobility * (1 - 0.35 * turn - 0.17 * carve) * (slowed ? offTrailPace : 1);
   if (inv <= recoveryTime - stopTime) {
     // Slow down quickly off the trail. Keep normal steering and recovery on re-entry.
     const braking = slowed ? 4.5 : 2.1;
@@ -629,7 +634,7 @@ function update(dt) {
   const currentLeg = legName(d);
   if (legName(before) !== currentLeg) msg(currentLeg + ' → ' + r.base);
   if (air > 0) {
-    air += az * dt;
+    air += (az - gravity * dt / 2) * dt;
     az -= gravity * dt;
     let diff = goal - spin;
     spin += Math.sign(diff) * Math.min(Math.abs(diff), dt * 11.5);
@@ -687,6 +692,10 @@ function update(dt) {
   }
   for (const o of herd) checkHazard(o);
   objects = objects.filter((o) => o.z - world > -P - 110);
+  if (droppedBeers.length) {
+    for (const can of droppedBeers) tumbleBeer(can);
+    droppedBeers = droppedBeers.filter(can => can.z - world > -P - 110);
+  }
   if (!air && !grinding) {
     tracks.push({ x, z: world });
     if (tracks.length > 220) tracks.shift();
@@ -771,6 +780,9 @@ function obj(o) {
   g.translate(x, y);
   g.lineCap = 'round';
   switch (o.type) {
+    case 'beer':
+      drawBeer(o);
+      break;
     case 'ring': {
       g.translate(0, -(o.height || 80) * airScale);
       for (const [color, weight] of [
@@ -1139,7 +1151,7 @@ function draw() {
   if (air && state !== 'catch') riderShadow();
   const pursuing = chase && state !== 'catch';
   const feetY = pursuing ? babyFeetY() : Infinity;
-  const sorted = objects.concat(herd).sort((a, b) => a.z - b.z);
+  const sorted = objects.concat(herd, droppedBeers).sort((a, b) => a.z - b.z);
   drawCrossings('back');
   // A struck obstacle stays behind the tumbling rider. Clear it visually
   // on jumps too, even while the board is still approaching its base.

@@ -108,18 +108,19 @@ function showLifts() {
 function rideLift(t) {
   const pin = t.pin;
   if (state !== 'menu') return;
-  const art = pin === 'P' ? ['gondola', 'boarding'] : ['seated', 'emptySeat', 'boarding'];
+  const panorama = pin === 'P';
+  const art = panorama ? ['gondola', 'emptyCabin', 'sierra'] : ['seated', 'emptySeat', 'sierra'];
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || art.some((id) => !$(id).naturalWidth))
     return start(t);
   state = 'lift';
-  const panorama = pin === 'P';
   $('menu').classList.add('riding');
   $('selection').hidden = true;
   $('mountainMap').inert = true;
   $('transport').hidden = false;
   $('arrival').textContent = liftName(pin);
   $('instructions').textContent = 'Heading up to ' + t.name + '…';
-  $('gondola').hidden = !panorama;
+  $('gondola').hidden = $('emptyCabin').hidden = !panorama;
+  $('seated').hidden = $('emptySeat').hidden = panorama;
   $('skip').focus({ preventScroll: true });
   const [bottom, top] = mountain.lifts[pin].ends.map(project);
   const started = performance.now();
@@ -137,20 +138,13 @@ function rideLift(t) {
   function animate(now) {
     const elapsed = now - started;
     if (elapsed >= 3000) return arrive();
-    const board = clamp(elapsed / 780, 0, 1);
-    const progress = clamp((elapsed - 880) / 1920, 0, 1);
-    const up = progress * progress * (3 - 2 * progress);
+    const up = ease(elapsed / 3000);
     $('passenger').setAttribute('cx', bottom[0] + (top[0] - bottom[0]) * up);
     $('passenger').setAttribute('cy', bottom[1] + (top[1] - bottom[1]) * up);
-    $('seated').hidden = panorama || board < 1;
-    $('emptySeat').hidden = panorama || board === 1;
-    $('boarding').hidden = board === 1;
-    $('boarding').style.left = 45 - 14 * board + '%';
-    const position = 31 - 53 * (1 - board) ** 2 + 42 * up;
-    $('carrier').style.left = position + '%';
-    $('carrier').style.top = (55 - 0.48 * position) / 16 + 'rem';
-    $('boarding').style.bottom = (16 + 12 * board - 12 * Math.sin(Math.PI * board)) / 16 + 'rem';
-    $('trees').style.backgroundPositionX = -up * 640 + 'px';
+    // Swing about the cable grip as the lift accelerates and coasts into the station.
+    const swing = 5 * Math.sin(elapsed * 0.005) * Math.exp(-elapsed / 1800);
+    $('sky').style.setProperty('--up', up);
+    $('carrier').style.transform = 'translate(-50%, -7%) rotate(' + swing + 'deg)';
     frame = requestAnimationFrame(animate);
   }
   $('skip').onclick = arrive;

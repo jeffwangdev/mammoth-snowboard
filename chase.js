@@ -1,6 +1,7 @@
 'use strict';
-const recoveryTime = 1.65,
-  stopTime = 0.43;
+const stopTime = 0.43,
+  getUpAt = 0.88,
+  recoveryTime = 1.45;
 let crashStyle, respite, rescueGap, protectedFall, topSpeed, snack, skierMeals, mammothMeals;
 let sprintStart;
 let herd = [],
@@ -53,6 +54,7 @@ function updateChase(dt) {
 function crash() {
   if (inv > 0) return;
   crashes++;
+  dropBeers();
   grinding = null;
   grindExitUntil = 0;
   grindTrick = false;

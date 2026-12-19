@@ -200,7 +200,7 @@ function riderGripHeight() {
   if (air > 0 || inv <= 0) return 26;
   const t = recoveryTime - inv;
   if (t < stopTime) return 37 + crashLift(t);
-  return t < 1.03 && crashStyle !== 'straight' ? 17 : 30;
+  return t < getUpAt && crashStyle !== 'straight' ? 17 : 30;
 }
 
 // Outline excludes the motion marks, raised can and sleeve next to the head.
@@ -248,16 +248,17 @@ function drawStraight(t) {
 
 function drawWipeout(px, py) {
   const t = recoveryTime - inv;
-  if (t >= 1.36) return paintPose('recovery', Math.min(6, 4 + Math.floor((t - 1.36) * 10)), px, py, 1.05);
+  const standTime = t - (recoveryTime - 0.3);
+  if (standTime >= 0) return paintPose('recovery', 4 + Math.floor(standTime * 10), px, py, 1.05);
   g.save();
   g.translate(px, py);
-  if (stanceSheet.naturalWidth && crashStyle !== 'frontside' && t < 1.03) {
+  if (stanceSheet.naturalWidth && crashStyle !== 'frontside' && t < getUpAt) {
     if (crashStyle === 'backside') drawBackside(t);
     else drawStraight(t);
   } else {
     // Frontside faceplant, shared get-up pose and fallback for a missing sheet.
     // Keep the hands out in front until the face hits the snow.
-    const frame = t < 0.12 ? 0 : t < stopTime ? 1 : t < 0.67 ? 3 : t < 1.03 ? 4 : 5;
+    const frame = t < 0.12 ? 0 : t < stopTime ? 1 : t < 0.67 ? 3 : t < getUpAt ? 4 : 5;
     const image = wipeoutFrames[frame];
     if (!image.naturalWidth) {
       g.restore();

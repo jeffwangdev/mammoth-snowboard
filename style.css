@@ -474,40 +474,69 @@ summary {
 }
 #sky {
   position: relative;
-  height: 202px;
+  height: 13.75rem;
   overflow: hidden;
   border-top: 3px solid #103548;
-  background: linear-gradient(#73bfdb, white 77%, #d9edf2 78%, white);
+  background: #81cce9;
+}
+#sierra {
+  position: absolute;
+  width: 126%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 36% 41%;
+  transform: translateX(calc(-20% * var(--up)));
 }
 #trees {
   position: absolute;
+  inset: 0 -32rem 0 0;
+  background:
+    url('assets/alpine/spruce.png') repeat-x 0 9.75rem / 12rem 12rem,
+    url('assets/alpine/twins.png') repeat-x 4rem 8rem / 10rem 10rem;
+  transform: translate(calc(-32rem * var(--up)), calc(3rem * var(--up)));
+}
+.cable {
+  position: absolute;
   inset: 0;
-  background: url('assets/alpine/twins.png') repeat-x 0 60px/116px 116px;
+}
+.cable::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #243746;
+  clip-path: polygon(0 26%, 100% 7%, 100% 9%, 0 28%);
+}
+#returnLine {
+  --position: calc(1.05 - 1.16 * var(--up));
+  top: 21%;
+  height: 81%;
   opacity: 0.85;
 }
-#wire {
+#ascentLine {
+  --position: calc(0.24 + 0.51 * var(--up));
+}
+/* Both grips travel along the center of their cable, including after resize. */
+#returnLine img, #carrier {
   position: absolute;
-  inset: 0 0 auto;
-  height: 60px;
-  background: #273744;
-  clip-path: polygon(0 53px, 100% 5px, 100% 9px, 0 57px);
+  top: calc(27% - 19% * var(--position));
+  left: calc(100% * var(--position));
+  transform-origin: 50% 7%;
+  transform: translate(-50%, -7%);
+}
+#returnLine img {
+  height: 36%;
+}
+#returnLine #emptyCabin {
+  height: 44%;
+  transform: translate(-55%, -15%);
+  /* The in-game cabin has a short, steeper segment of cable baked in. */
+  clip-path: polygon(0 31%, 43% 31%, 43% 9%, 63% 9%, 63% 31%, 100% 31%, 100% 100%, 0 100%);
 }
 #carrier {
-  position: absolute;
-  width: 128px;
-  transform: translate(-50%, -13px);
+  height: 80%;
 }
 #carrier img {
-  width: 100%;
-}
-#gondola {
-  margin-top: -8px;
-}
-#boarding {
-  position: absolute;
-  width: 125px;
-  bottom: 16px;
-  transform: translateX(-50%);
+  height: 100%;
 }
 #routeHint:not(:empty) {
   position: absolute;
@@ -829,27 +858,6 @@ summary {
   }
   #transport .liftRow {
     padding: 0.75rem;
-  }
-  #sky {
-    height: 12.625rem;
-  }
-  #carrier {
-    width: 8rem;
-    transform: translate(-50%, -0.8125rem);
-  }
-  #gondola {
-    margin-top: -0.5rem;
-  }
-  #boarding {
-    width: 7.8125rem;
-  }
-  #trees {
-    background-size: 7.25rem 7.25rem;
-    background-position-y: 3.75rem;
-  }
-  #wire {
-    height: 3.75rem;
-    clip-path: polygon(0 88.33%, 100% 8.33%, 100% 15%, 0 95%);
   }
 }
 

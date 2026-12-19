@@ -55,3 +55,9 @@ GPT Image used the supplied doll reference and the original four-expression infa
 ## V0.39
 
 GPT Image generated the skier fall from alpine/skier.png and the board tap from alpine/center.png, air.png and left2.png. Both WebP sheets in assets/alpine use transparent 384-pixel cells. The two-by-two sprawl sheet progresses from upright to face-down in reading order. Rotate the prone pose so the helmet leads the slide. The horizontal stomp strip plays cells 1, 0, 2 for contact, compression and recoil. If a sheet fails to load, the original skier or rider pose stays available.
+
+## V0.45
+
+GPT Image used alpine/center.png, seated.png, chair.png and cabin.png as references for the occupied chair and Panorama gondola. The transparent ride-chair.webp and ride-cabin.webp frames are 520 pixels tall. Their grips sit about 7% down from the top. The ride starts with Adam seated. The original empty chair and cabin return on a second cable. The CSS clips the short wire embedded in cabin.png on the return trip. The 1800 × 600 ride-sierra.webp panorama moves more slowly than the foreground pine trees. Missing lift frames skip the ride.
+
+The dropped cans are drawn in impacts.js with a silver body, pull tab and red stripe to match Adam's handheld can. Their height and rotation use the run clock.

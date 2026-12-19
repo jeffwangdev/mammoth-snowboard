@@ -33,10 +33,12 @@
     check(crashStyle === 'straight', 'stale fall on retry');
     edge = tilt;
     crash();
-    check(edge === 0 && crashStyle === style && inv === 1.65, 'impact stance ' + tilt);
+    check(edge === 0 && crashStyle === style && inv === recoveryTime, 'impact stance ' + tilt);
     edge = tilt > 0 ? -1 : 1;
     crash();
     check(crashStyle === style && crashes === 1, 'changed stance during recovery');
+    check(droppedBeers.length === 2 && droppedBeers[0].x < x && droppedBeers[1].x > x,
+      'expected one can from each pocket, once per fall');
     let lastY = P - 40;
     for (let frame = 1; frame <= 20; frame++) {
       inv = recoveryTime - stopTime * frame / 20;
@@ -45,7 +47,7 @@
       lastY = torso;
     }
     check(riderY() >= P + 65, 'short slide ' + style);
-    for (const t of [0.04, 0.22, 0.46, 0.8, 1.1, 1.5]) {
+    for (const t of [0.04, 0.22, 0.46, 0.8, 1.1, 1.21, 1.31, 1.41]) {
       inv = recoveryTime - t;
       g.clearRect(0, 0, W, H);
       check(riderPose(), 'missing ' + style + ' pose');
@@ -64,6 +66,23 @@
       }
     }
   }
+  isolate(realRuns[0]);
+  check(!droppedBeers.length, 'beer carried over to a new run');
+  crash();
+  for (let i = 0; i < 10; i++) update(0.02);
+  check(droppedBeers.every(can => can.height > 30 && Math.abs(can.x - x) > 35), 'cans did not tumble');
+  for (let i = 0; i < 40; i++) update(0.02);
+  check(droppedBeers.length === 2 && droppedBeers.every(can => can.settled && !can.height),
+    'cans did not land');
+  const beforeTurn = x;
+  const resting = droppedBeers.map(can => [can.x, can.z, can.angle]);
+  input = 1;
+  for (let i = 0; i < 20; i++) update(0.02);
+  check(world > 100 && Math.abs(x - beforeTurn) > 15 && droppedBeers.length === 2 &&
+    droppedBeers.every((can, i) => can.x === resting[i][0] && can.z === resting[i][1] &&
+      can.angle === resting[i][2] && !objects.includes(can)), 'debris moved with rider');
+  for (let i = 0; i < 500 && world < P + 250; i++) update(0.02);
+  check(!droppedBeers.length && crashes === 1, 'offscreen debris cleanup');
   for (const [type, across, ahead] of [
     ['tree', 51, 39], ['rock', 42, 38], ['groomer', 62, 48],
   ]) {
@@ -336,6 +355,19 @@
   }
   check(parkJumps.small.launch < parkJumps.medium.launch && parkJumps.medium.launch < parkJumps.large.launch,
     'distinct jump airtimes');
+  // Measure elapsed time from takeoff through the landing tick.
+  for (const [kind, seconds] of [['ollie', 1.08], ['rail', 1.17], ['small', 1.27],
+    ['medium', 1.51], ['large', 1.86]]) {
+    isolate(realRuns[0]);
+    if (kind === 'rail') grindExitUntil = grindHopGrace;
+    jump(parkJumps[kind]);
+    let duration = 0;
+    while (air && duration < 3) {
+      update(0.01);
+      duration += 0.01;
+    }
+    check(!air && !crashes && Math.abs(duration - seconds) < 0.02, kind + ' airtime ' + duration);
+  }
   // Compare the same 13-route seed with V0.43. Extra skiers should
   // leave the number of park features and other obstacles stable.
   const random = Math.random;
@@ -391,7 +423,7 @@
       check(!trailHazards.some(o => o.z >= ramp.z && o.z < landing + 100),
         'hazard in jump landing zone');
       checkedJumps.add(ramp.kind);
-      for (const pace of [0.62, 0.92, 1.08]) {
+      for (const pace of [0.62, 0.92, 1, 1.08]) {
         isolate(route);
         world = ramp.z - 9;
         d = world * r.metersPerPixel;
@@ -405,6 +437,8 @@
           update(0.02);
           if (!cross && world >= ring.z) cross = { air, speed, miss: x - ring.x, height: ring.height };
         }
+        if (pace === 1) check(cross && Math.abs(cross.air - ring.height) * airScale < 5,
+          ramp.kind + ' off-center at cruising speed ' + JSON.stringify(cross));
         check(target.used && rings === 1 && landings === 1 && score >= 625,
           ramp.kind + ' jumped past the ring at entry pace ' + pace + ': ' + JSON.stringify({ cross, world, z: ramp.z, rings, landings, inv, score }));
       }
@@ -595,6 +629,8 @@
     for (let i = 0; i < 90; i++) {
       follow();
       if (i < 20) check(speed === 0, 'did not stop');
+      if (i === 69) check(inv > 0 && speed > 0 && speed < r.max * 0.72, 'fast recovery glide');
+      if (i === 72) check(!inv, 'slow get-up');
       if (i % 6 === 0) draw();
     }
     check(state === 'play' && gap < 380 && speed > 0, 'single fall recovery');

@@ -7,14 +7,14 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <title>Adam's Dadchlelor Party Escape</title>
-    <link rel="stylesheet" href="style.css?v=44" />
+    <link rel="stylesheet" href="style.css?v=45" />
     <meta name="theme-color" content="#173d50" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="manifest.webmanifest" />
   </head>
   <body>
     <main>
-      <header><b>Adam's Dadchlelor Party Escape</b><small>MAMMOTH · V0.44</small></header>
+      <header><b>Adam's Dadchlelor Party Escape</b><small>MAMMOTH · V0.45</small></header>
       <section id="menu">
         <div class="menuTitle">
           <h1>Mammoth Mountain</h1>
@@ -54,14 +54,18 @@
           </div>
           <div id="transport" hidden>
             <div id="sky">
-              <div id="trees"></div>
-              <div id="wire"></div>
-              <div id="carrier">
+              <img id="sierra" src="assets/alpine/ride-sierra.webp" alt="" />
+              <div id="returnLine" class="cable">
                 <img id="emptySeat" src="assets/alpine/chair.png" alt="" />
-                <img id="seated" src="assets/alpine/seated.png" alt="Adam riding the chairlift" />
-                <img id="gondola" src="assets/alpine/cabin.png" alt="Panorama Gondola" />
+                <img id="emptyCabin" src="assets/alpine/cabin.png" alt="" />
               </div>
-              <img id="boarding" src="assets/alpine/center.png" alt="" />
+              <div id="trees"></div>
+              <div id="ascentLine" class="cable">
+                <div id="carrier">
+                  <img id="seated" src="assets/alpine/ride-chair.webp" alt="Adam riding the chairlift" />
+                  <img id="gondola" src="assets/alpine/ride-cabin.webp" alt="Adam riding the Panorama Gondola" />
+                </div>
+              </div>
             </div>
             <div class="liftRow"><strong id="arrival"></strong><button id="skip">Skip</button></div>
           </div>
@@ -146,19 +150,19 @@
       <h3>Recent runs on this device</h3>
       <div id="recentRuns"></div>
     </dialog>
-    <script src="terrain/routes.js?v=44"></script>
-    <script src="terrain/play.js?v=44"></script>
-    <script src="babyzilla.js?v=44"></script>
-    <script src="chase.js?v=44"></script>
-    <script src="impacts.js?v=44"></script>
-    <script src="results.js?v=44"></script>
-    <script src="assets/alpine/backups.js?v=44"></script>
-    <script src="directional.js?v=44"></script>
-    <script src="sprites.js?v=44"></script>
-    <script src="terrain/lifts.js?v=44"></script>
-    <script src="firebase-config.js?v=44"></script>
-    <script src="firestore.js?v=44"></script>
-    <script src="game.js?v=44"></script>
-    <script src="leaderboard.js?v=44"></script>
+    <script src="terrain/routes.js?v=45"></script>
+    <script src="terrain/play.js?v=45"></script>
+    <script src="babyzilla.js?v=45"></script>
+    <script src="chase.js?v=45"></script>
+    <script src="impacts.js?v=45"></script>
+    <script src="results.js?v=45"></script>
+    <script src="assets/alpine/backups.js?v=45"></script>
+    <script src="directional.js?v=45"></script>
+    <script src="sprites.js?v=45"></script>
+    <script src="terrain/lifts.js?v=45"></script>
+    <script src="firebase-config.js?v=45"></script>
+    <script src="firestore.js?v=45"></script>
+    <script src="game.js?v=45"></script>
+    <script src="leaderboard.js?v=45"></script>
   </body>
 </html>
