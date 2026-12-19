@@ -31,7 +31,7 @@ function updateChase(dt) {
   const pursuit =
     r.max * (rate + (0.055 * gap) / 540) * (inv <= 0 ? routeSample(world, 'pursuit') : 1);
   const floor = protectedFall && inv > 0 ? rescueGap : 0;
-  gap = clamp(gap + (speed - pursuit) * dt, floor, 540);
+  gap = clamp(gap + (speed - pursuit) * dt / speedScale, floor, 540);
   if (gap < 30) {
     caught = true;
     if (biteArt.girl || artwork.has('catch')) {
@@ -81,16 +81,16 @@ function updateMeals(dt) {
     }
     if (snack?.age >= mealDuration) snack = null;
   }
-  // Mammoths occupy the sidelines but never collide with Adam.
+  // Leave a clear lane for the whole swaying mammoth beside park features.
   while (nextMammoth < world + H - P + 180) {
     const z = nextMammoth;
     nextMammoth += 3660;
-    if (atStation(z)) continue;
+    if (atStation(z) || z > r.len / metersPerPixel - 180) continue;
     const side = Math.round((z - 790) / 3660) % 2 ? -1 : 1;
     const offset = Math.min(218, width(z) * 0.42);
     for (const bank of [side, -side]) {
       const mx = center(z) + bank * offset;
-      if (objects.some((o) => Math.abs(o.z - z) < 108 && Math.abs(o.x - mx) < 85)) continue;
+      if (objects.some((o) => nearParkOrObject(o, z, mx, 115, 140))) continue;
       herd.push({ x: mx, z, bank, type: 'mammoth' });
       break;
     }
@@ -99,6 +99,7 @@ function updateMeals(dt) {
   if (!chase || sprintRemaining() > 0 || !biteArt.girl || (snack && snack.age < snapAt + 0.16)) return;
   for (const group of [herd, objects]) {
     for (const o of group) {
+      if (o.hit && (o.type === 'mammoth' || rideTime - o.hit.time < skierFallTime)) continue;
       if (o.eaten || (o.type !== 'mammoth' && o.type !== 'skier') || world - o.z < 16) continue;
       const attempt = grabAttempt(o);
       if (!attempt) continue;
@@ -119,19 +120,19 @@ function mammothPose(o) {
   };
 }
 
-function drawHerd() {
-  for (const o of herd) {
-    if (o.eaten || o === snack?.target) continue;
-    const { image, jump, x: mx } = mammothPose(o);
-    if (!image) continue;
-    const y = P + o.z - world;
-    oval(mx, y, 32 - jump * 0.6, 7, '#7398b655');
-    g.save();
-    g.translate(mx, y - jump);
-    g.scale(-o.bank, 1);
-    g.drawImage(image, -50, -89, 100, 100);
-    g.restore();
+function drawMammoth(o) {
+  if (o.hit) {
+    g.translate(o.hit.offset, -39 - o.hit.jump);
+    drawExplosion(rideTime - o.hit.time);
+    return;
   }
+  const { image, jump, x: mx } = mammothPose(o);
+  if (!image) return;
+  const offset = mx - sx(o.x);
+  oval(offset, 0, 32 - jump * 0.6, 7, '#7398b655');
+  g.translate(offset, -jump);
+  g.scale(-o.bank, 1);
+  g.drawImage(image, ...contactRects.mammoth);
 }
 
 // The painted jets meet at (270,225). Split them at the corners of the

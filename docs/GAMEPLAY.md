@@ -1,6 +1,6 @@
 # Gameplay quick reference
 
-V0.29 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
+V0.32 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
 
 | Area | Source | Behavior |
 | --- | --- | --- |
@@ -17,13 +17,13 @@ V0.29 runs as classic scripts in the order listed at the end of index.html. Edit
 - style.css scales the portrait menu and recap by viewport width and height. A phone in desktop mode may report a 980 CSS pixel layout. The map and recap must use that width. Test against the wide portrait sizes in tests/smoke.py.
 - At 45% of the run the pursuit starts with the usual 380-pixel lead. Babyzilla’s bow tie starts 150 pixels above the canvas. Her sprint eases into the current gap over 0.8 seconds of play time. Her feet determine the depth of the cable and obstacle layers throughout. She waits until the sprint ends before reaching for skiers or mammoths.
 - The hand closes after 0.14 seconds. A skier or mammoth must have passed Adam by at least 16 downhill pixels and be within 108 pixels of the chosen shoulder at both approach and contact. Targets within 42 pixels of center must be reachable by both hands. The grip uses the current skier pose or mammoth jump and sway.
-- Her sleeves extend up to 74 pixels. She leans into longer grabs while keeping the 108-pixel range. The wire and gondolas switch layers together when the crossing at her lateral position passes her feet.
+- Her sleeves extend up to 74 pixels. She leans into longer grabs while keeping the 108-pixel range. The cable and cabins share a layer. It moves behind the rider as the board clears the span at his lateral position, then behind Babyzilla as her feet clear it in her lane. A jump uses the board’s position on the snow for this comparison.
 - Babyzilla releases at 0.41 seconds, bites at 0.76 seconds and finishes giggling at 1.27 seconds. A new grab can start 0.16 seconds after the bite. The rider catch freezes play and stretches the sequence to 1.70 seconds. Reduced motion suppresses the zoom, spin, recoil and flying droplets.
-- V0.29 keeps the V0.21 run format and ruleset 1 for shared scores.
+- V0.32 keeps the V0.21 run format and ruleset 1 for shared scores.
 
 ## Camera and trail
 
-- World coordinates use lateral x and downhill z. Distance is 0.14 m per downhill pixel. The canvas shows 600 world pixels across. Height adapts to the play area between 760 and 1200. `sx(v)` keeps the rider at half width. The board sits 26 pixels below mid-height to center the standing pose.
+- World coordinates use lateral x and downhill z. Each downhill pixel advances the map by 0.02625 m. The playable course stretches both axes by 16/3. At 4/3 of the old cruising speed this gives four times the ride time while retaining the mapped distances, headings and drop. Lateral speed tops out at 400 pixels per second. The chase uses the original gap scale and normalizes closing speed by the speed multiplier. The canvas shows 600 world pixels across. Height adapts to the play area between 760 and 1200. `sx(v)` keeps the rider at half width. The board sits 26 pixels below mid-height to center the standing pose.
 - `width(z)` adds 690 to each course width before the existing 80–100% variation. Even the narrowest section exceeds the viewport. The groomed trail is about 24–28% wider than V0.29. Grooming lines show the turn when the banks are offscreen. Keep spawn and cleanup distances relative to the visible area above and below the board.
 - McCoy's divider sits 85 world pixels left of the centerline. Cross to the left on the snow to stop. Riding through carries time, chase, rings and score onto Stump Alley.
 
@@ -33,7 +33,7 @@ The same 0.19 steering threshold selects both the visible turn and the crash. Be
 
 ## Collision tuning
 
-For a grounded rider, `touchesHazard` checks the visible outlines of signs, lift poles and skiers. The rider mask includes the board, hands and can. Skiers use their current pose including ski poles. The masks ignore shadows, overhead rollers and pixels below half opacity. The comparison runs only when the obstacle base is between 32 pixels behind and 48 ahead. At other depths a tall object may briefly hide the rider.
+For a grounded rider, `touchesHazard` checks the visible outlines of signs, lift poles, skiers and mammoths. The mammoth mask follows the current animation frame, facing, sway and hop. The rider mask includes the board, hands and can. Skiers use their current pose including ski poles. The masks ignore shadows, overhead rollers and pixels below half opacity. The comparison runs only when the obstacle base is between 32 pixels behind and 48 ahead. At other depths a tall object may briefly hide the rider.
 
 The masks use the same drawing rectangles as the game and are cached by image and rotation rounded to 0.01 radians. Keep a clear lane for moving skiers when placing signs and towers, including on short screens.
 
@@ -44,16 +44,21 @@ For other obstacles, airborne checks and browsers that block canvas reads, the g
 | Tree | 33 | 13 |
 | Rock | 24 | 12 |
 | Skier | 17 | 14 |
+| Mammoth | 40 | 19 |
+| Rail | 10.5 | 85 |
+| Fun box | 27.5 | 65 |
 | Lift tower | 15 | 10 |
 | Mammoth sign | 47 | 10 |
 | Parked groomer | 44 | 22 |
 
 Signs and groomers alternate every 1830 pixels starting at 180. Each gets a fixed position on a clear side of the trail, away from the station and finish. The drawing and hit test use the same object. A struck obstacle draws behind the rider during the tumble.
 
-A missing obstacle sprite cannot cause a crash. Rocks are drawn directly. At 20 units of air or higher only towers remain solid. Ramp chevrons point down the screen toward the landing. Ramps use their drawn width and rings have a 55-pixel horizontal reach. Forest layers, lodge artwork and mammoths are decorative.
+A missing obstacle sprite cannot cause a crash. Rocks are drawn directly. At 20 units of air or higher only towers and decks above the board remain solid. Ramp chevrons point down the screen toward the landing. Ramps use their drawn width and rings have a 55-pixel horizontal reach. Forest layers and lodge artwork are decorative.
+
+impacts.js uses the ride clock for collision reactions. Struck trees shake and drop clumps of snow. Skiers skid away and shout, then become available for grabs again after standing up at 0.88 seconds. Exploded mammoths cannot be grabbed. Reduced motion limits tumbling, shaking and particles.
 
 ## Terrain park
 
-The run opens with a small center jump. Further down, park slots alternate with hazards. Ride through a small, medium, or big ramp to launch automatically; the size controls airtime. Golden rings are placed near the peak of each launch arc and add points on a clean landing. Line up with the entry wedge to ride a rail or fun box automatically. A full grind awards 450 or 250 points respectively, and hopping off early keeps points already earned. Hop off after riding a quarter of the deck (or within 0.24 seconds after the end) and land a spin or flip for a 150-point combo bonus. Features leave space to bypass and stay clear of the McCoy fork and finish.
+The run opens with a small center jump. Further down, park slots alternate with hazards. Ride through a small, medium, or big ramp to launch automatically; the size controls airtime. Golden rings are placed near the peak of each launch arc and add points on a clean landing. Line up with the entry wedge to ride a rail or fun box automatically. After missing the entrance, the board can still strike either side along the full deck. Jump above the 15-pixel rail or 8-pixel box to clear it. A full grind awards 450 or 250 points respectively, and hopping off early keeps points already earned. Hop off after riding a quarter of the deck (or within 0.24 seconds after the end) and land a spin or flip for a 150-point combo bonus. Features leave space to bypass and stay clear of the McCoy fork and finish.
 
 Touch: drag to carve and tap the hill or steering strip to ollie. Swipe in air to spin or flip. Keyboard: arrows to steer or spin in air, Space to jump, Z/X to flip, Escape to pause.

@@ -78,8 +78,8 @@ const parkJumps = {
   large: { label: 'BIG JUMP', half: 72, depth: 44, launch: 430, color: '#bf501c' },
 };
 const parkRails = {
-  box: { label: 'FUN BOX', half: 33, length: 130, lift: 8, points: 250, color: '#167a73' },
-  rail: { label: 'GRIND RAIL', half: 24, length: 170, lift: 15, points: 450, color: '#923571' },
+  box: { label: 'FUN BOX', deck: 23, half: 33, length: 130, lift: 8, points: 250, color: '#167a73' },
+  rail: { label: 'GRIND RAIL', deck: 6, half: 24, length: 170, lift: 15, points: 450, color: '#923571' },
 };
 const parkLine = ['small', 'rail', 'medium', 'box', 'large'];
 const gravity = 370, airScale = 0.72, ringRadius = 48, airSafeWidth = 0.65;
@@ -212,7 +212,7 @@ function add(z, x, type, detail = {}) {
 function populate() {
   // Generate complete feature lanes ahead of the visible slope and lift crossings.
   while (next < world + Math.max(H - P + 440, 1130)) {
-    if (next > r.len / 0.14 - 205) break;
+    if (next > r.len / metersPerPixel - 205) break;
     if (atStation(next)) {
       next += 160;
       continue;
@@ -229,8 +229,8 @@ function populate() {
       const ring = ramp ? parkRing(next, ramp) : null;
       const end = ring ? ring.z : next + rail.length;
       // Leave the McCoy fork and the finish clear, even when the launch itself is outside them.
-      const runout = ramp ? next + 2 * ramp.launch / gravity * r.max * 1.2 : end + r.max;
-      if (atStation(end) || atStation(runout) || runout > r.len / 0.14 - 140) {
+      const runout = ramp ? next + 2 * ramp.launch / gravity * r.max * 1.1 : end + r.max;
+      if (atStation(next, runout) || runout > r.len / metersPerPixel - 140) {
         next += 190;
         continue;
       }
@@ -244,10 +244,10 @@ function populate() {
       if (ramp) {
         add(next, xx, 'ramp', { kind });
         add(end, xx, 'ring', { height: ring.height, rampZ: next });
-        next = runout + 165;
+        next = runout + 140;
       } else {
         add(next, xx, 'grind', { kind });
-        next = end + 310;
+        next = end + 295;
       }
     } else {
       const type = k < 0.40 ? 'skier' : (k < 0.70 && r.name !== 'Holiday') ? 'rock' : 'tree';
@@ -259,7 +259,7 @@ function populate() {
       const z = next + rnd(-30, 30);
       if (!atStation(z)) add(z, center(z) + side * (width(z) / 2 + rnd(35, 100)), 'tree');
     }
-    next += r.gap * (featureSlot ? rnd(0.53, 0.76) : rnd(0.70, 0.95));
+    next += r.gap * (featureSlot ? rnd(0.46, 0.68) : rnd(0.65, 0.85));
   }
   placeLandmarks();
 }
@@ -302,8 +302,9 @@ function scoreGrind(o) {
 
 function startGrind(o) {
   const profile = parkRails[o.kind];
-  // A flared ride-on entrance helps on touchscreens. Missing it is harmless.
+  // Only the flared entrance can start a grind. The rest of the deck is solid.
   if (air || inv > 0 || grinding || Math.abs(x - o.x) > profile.half + 14) return;
+  o.used = true;
   grinding = o;
   o.earned = 0;
   scoreGrind(o);
@@ -354,6 +355,7 @@ const hazardSize = {
   tree: [33, 13],
   rock: [24, 12],
   skier: [17, 14],
+  mammoth: [40, 19],
   tower: [15, 10],
   sign: [47, 10],
   groomer: [44, 22],
@@ -364,6 +366,7 @@ const contactRects = {
   sign: [-56, -112 * 0.89, 112, 112],
   tower: [-80, -157, 160, 160],
   skier: [-39, -53, 78, 78],
+  mammoth: [-50, -89, 100, 100],
 };
 const masks = new WeakMap();
 const contactCanvas = document.createElement('canvas');
@@ -371,9 +374,10 @@ contactCanvas.width = 128;
 contactCanvas.height = 160;
 const contactContext = contactCanvas.getContext('2d', { willReadFrequently: true });
 
-function spriteMask(image, rect, angle = 0) {
+function spriteMask(image, rect, angle = 0, mirror = false) {
   // Round residual stance rotation to within half a pixel at the board.
-  const key = Math.round(angle * 100);
+  const rotation = Math.round(angle * 100);
+  const key = mirror ? 'mirrored' : rotation;
   let cache = masks.get(image);
   if (!cache) {
     cache = new Map();
@@ -384,7 +388,8 @@ function spriteMask(image, rect, angle = 0) {
   ctx.clearRect(0, 0, 128, 160);
   ctx.save();
   ctx.translate(64, 124);
-  ctx.rotate(key / 100);
+  if (mirror) ctx.scale(-1, 1);
+  ctx.rotate(rotation / 100);
   ctx.drawImage(image, ...rect);
   ctx.restore();
   let mask = null;
@@ -414,32 +419,54 @@ function overlapMasks(rider, obstacle, dx, dz) {
 }
 
 function touchesHazard(o) {
-  if (inv > 0 || (air >= 20 && o.type !== 'tower')) return false;
+  if (inv > 0 || o.used || o.eaten || (air >= 20 && o.type !== 'tower')) return false;
   // Only compare silhouettes in the same strip of snow. A distant pole
   // can pass in front of the rider well before he reaches its base.
   const dz = o.z - world;
-  if (dz < -32 || dz > 48 || Math.abs(o.x - x) > 112) return false;
-  const image = obstacleArt(o);
+  if (dz < -32 || dz > 48) return false;
+  const pose = o.type === 'mammoth' ? mammothPose(o) : null;
+  const dx = pose ? pose.x - W / 2 : o.x - x;
+  if (Math.abs(dx) > 112) return false;
+  const image = pose ? pose.image : obstacleArt(o);
   if (!image && o.type !== 'rock') return false;
   const rect = contactRects[o.type];
   if (rect && !air) {
     const rider = riderStance(edge);
     const body = rider.image && spriteMask(rider.image, riderRect, rider.angle);
-    const hazard = spriteMask(image, rect);
-    if (body && hazard) return overlapMasks(body, hazard, Math.round(o.x - x), Math.round(dz));
+    const hazard = spriteMask(image, rect, 0, o.bank === 1);
+    if (body && hazard)
+      return overlapMasks(body, hazard, Math.round(dx), Math.round(dz - (pose?.jump || 0)));
   }
-  const [halfWidth, halfDepth] = hazardSize[o.type];
+  return touchesFootprint(dx, dz, ...hazardSize[o.type]);
+}
+
+function touchesFootprint(offset, dz, halfWidth, halfDepth) {
   // The board projects farther across the slope and less downhill on edge.
   // Round the corners so glancing past an empty sprite corner stays safe.
   const turn = Math.abs(edge);
   const reach = dz >= 0 ? 26 - 11 * turn : 12 + 4 * turn;
-  const dx = Math.max(0, Math.abs(o.x - x) - halfWidth) / (18 + 23 * turn);
+  const dx = Math.max(0, Math.abs(offset) - halfWidth) / (18 + 23 * turn);
   const depth = Math.max(0, Math.abs(dz) - halfDepth) / reach;
   return dx * dx + depth * depth < 1;
 }
+
+function checkDeck(o, previousWorld) {
+  if (world < o.z || grinding || inv > 0) return;
+  if (previousWorld < o.z) startGrind(o);
+  if (o.used) return;
+  const { length, lift, deck } = parkRails[o.kind];
+  // Include the painted outside edges. A board above the deck clears it.
+  if (air * airScale > lift || world > o.z + length + 16) return;
+  if (touchesFootprint(o.x - x, o.z + length / 2 - world, deck + 4.5, length / 2)) {
+    o.used = true;
+    crash();
+  }
+}
+
 function obstacleArt(o) {
   if (o.type === 'tree') return alpine.get('fir');
   if (o.type === 'skier') {
+    if (o.hit) return o.hit.image;
     const lean = Math.sin(world / 200 + o.z);
     const pose = lean < -0.4 ? 'skierL' : lean > 0.4 ? 'skierR' : 'skier';
     return alpine.get(pose) || alpine.get('skier');
@@ -467,8 +494,9 @@ function update(dt) {
   tt = Math.max(0, tt - dt);
   let command = grinding || air > 0 || inv > recoveryTime - stopTime ? 0 : input;
   edge += (command - edge) * (1 - Math.exp(-dt * (command === 0 ? 11 : 8)));
+  // Lateral speed rises 25% so tight turns take a little more lead.
   vx +=
-    (edge * Math.min(320, 110 + speed * 0.58) - vx) *
+    (edge * Math.min(400, 140 + speed * 0.58) - vx) *
     (1 - Math.exp(-dt * (air > 0 ? 1.4 : command === 0 ? 14 : 8)));
   if (air > 0) {
     let future = center(world + speed * 0.35),
@@ -504,7 +532,7 @@ function update(dt) {
     }
   }
   const before = d;
-  d += speed * dt * 0.14;
+  d = world * metersPerPixel;
   if (!chase && d >= r.len * 0.45) {
     chase = true;
     sprintStart = rideTime;
@@ -556,16 +584,18 @@ function update(dt) {
   placeTowers();
   for (let o of objects) {
     if (o.eaten) continue;
-    if (o.type === 'skier') moveSkier(o, dt);
+    if (o.type === 'skier') {
+      if (o.hit) slideSkier(o);
+      else moveSkier(o, dt);
+    }
     if (o.used) continue;
-    if (o.type === 'ramp' || o.type === 'grind') {
+    if (o.type === 'grind') {
+      checkDeck(o, previousWorld);
+    } else if (o.type === 'ramp') {
       if (o.z <= previousWorld || o.z > world) continue;
       o.used = true;
-      if (o.type === 'grind') startGrind(o);
-      else {
-        const profile = parkJumps[o.kind] || parkJumps.medium;
-        if (Math.abs(o.x - x) <= profile.half && !grinding) jump(profile);
-      }
+      const profile = parkJumps[o.kind] || parkJumps.medium;
+      if (Math.abs(o.x - x) <= profile.half && !grinding) jump(profile);
     } else if (o.type === 'ring') {
       if (Math.abs(o.z - world) >= Math.max(14, speed * dt + 5) || Math.abs(o.x - x) > ringRadius + 7) continue;
       const height = o.height || 80;
@@ -578,10 +608,10 @@ function update(dt) {
         msg('RING +500 ON LANDING');
       }
     } else if (touchesHazard(o)) {
-      o.used = true;
-      crash();
+      hitObstacle(o);
     }
   }
+  for (const o of herd) if (touchesHazard(o)) hitObstacle(o);
   objects = objects.filter((o) => o.z - world > -P - 110);
   if (!air && !grinding) {
     tracks.push({ x, z: world });
@@ -704,9 +734,16 @@ function obj(o) {
       }
       break;
     }
+    case 'mammoth':
+      drawMammoth(o);
+      break;
     case 'sign':
     case 'tower':
     case 'skier': {
+      if (o.type === 'skier' && o.hit) {
+        drawAngrySkier(o);
+        break;
+      }
       const image = obstacleArt(o);
       if (!image) break;
       if (o.type === 'tower') oval(5, 2, 23, 7, '#799aae99');
@@ -729,9 +766,13 @@ function obj(o) {
       const height = 106 + 9 * Math.sin(phase);
       if (fir) {
         g.save();
-        g.rotate(wind * 0.035);
+        const age = o.hit ? rideTime - o.hit.time : Infinity;
+        const shake = age < 1 && !reducedFX.matches
+          ? o.hit.side * 0.38 * Math.sin(age * 30) * (1 - age) ** 2 : 0;
+        g.rotate(wind * 0.035 + shake);
         g.drawImage(fir, -height / 2, -height * 0.9, height, height);
         g.restore();
+        if (age < 1.65) drawFallingSnow(age, height);
       }
       // Powder shaken loose at the branch tips.
       for (let k = 0; k < 4; k++) {
@@ -804,8 +845,7 @@ function obj(o) {
       break;
     }
     case 'grind': {
-      const { half, length, lift, color } = parkRails[o.kind];
-      const deck = o.kind === 'box' ? 23 : 6;
+      const { half, length, lift, color, deck } = parkRails[o.kind];
       poly([[-half - 5, -27], [half + 5, -27], [deck, -lift + 4], [-deck, -lift + 4]], '#b2d9e9');
       line(-deck - 2, -lift, -deck - 2, length - lift, '#30485e', 5);
       line(deck + 2, -lift, deck + 2, length - lift, '#30485e', 5);
@@ -845,7 +885,7 @@ function placeTowers() {
     nextCrossing += crossingInterval;
     // Try an earlier crossing if an obstacle occupies the first site.
     for (const z of [slot - 100, slot - 245]) {
-      if (atStation(z) || z > r.len / 0.14 - 380) continue;
+      if (atStation(z) || z > r.len / metersPerPixel - 380) continue;
       const left = towerPosition(z, -1),
         right = towerPosition(z, 1);
       if (!left || !right) continue;
@@ -856,16 +896,24 @@ function placeTowers() {
   }
 }
 
-function drawCrossings(feetY, foreground) {
+function crossingLayer(z) {
+  // A cabin and its cable pass over each actor until their feet clear the
+  // span in their own lane. Air tricks change height, not ground depth.
+  const mid = center(z);
+  const ground = (lane) => z + cableSlope * (lane - mid);
+  if (ground(x) >= world + crashSlide()) return 'front';
+  if (chase && ground(babyX) >= world + babyFeetY() - P) return 'middle';
+  return 'back';
+}
+
+function drawCrossings(layer) {
   const cabin = alpine.get('cabin');
   for (const tower of objects) {
     if (!tower.crossing) continue;
     const z = tower.crossing;
     const mid = sx(center(z));
     const cableY = (px) => z - world + P - towerHeight + cableSlope * (px - mid);
-    // Compare ground positions at the baby's lane, not the height of the wire.
-    // Move the whole span and its cabins together as she clears the crossing.
-    if ((cableY(sx(babyX)) + towerHeight >= feetY) !== foreground) continue;
+    if (crossingLayer(z) !== layer) continue;
     if (cableY(0) < -90 || cableY(W) > H) continue;
     line(0, cableY(0), W, cableY(W), '#162634', 4);
     line(0, cableY(0) - 1, W, cableY(W) - 1, '#8796a6', 1);
@@ -916,7 +964,7 @@ function placeLandmarks() {
   while (nextLandmark < world + H - P + 300) {
     const z = nextLandmark;
     nextLandmark += 1830;
-    if (atStation(z) || z > r.len / 0.14 - 180) continue;
+    if (atStation(z) || z > r.len / metersPerPixel - 180) continue;
     const sign = (z - 180) % 3660 === 0;
     const preferred = sign ? -1 : 1;
     for (const side of [preferred, -preferred]) {
@@ -1005,16 +1053,15 @@ function draw() {
   g.strokeStyle = '#a9cbdc88';
   g.stroke();
   drawStation();
-  drawHerd();
   const pursuing = chase && state !== 'catch';
   const feetY = pursuing ? babyFeetY() : Infinity;
-  const sorted = objects.slice().sort((a, b) => a.z - b.z);
-  drawCrossings(feetY, false);
+  const sorted = objects.concat(herd).sort((a, b) => a.z - b.z);
+  drawCrossings('back');
   // A struck obstacle stays behind the tumbling rider. Clear it visually
   // on jumps too, even while the board is still approaching its base.
   const riderZ = world + crashSlide();
   const behindRider = (o) => {
-    if (o === grinding || o.z < riderZ) return true;
+    if (o.type === 'grind' || o.z < riderZ) return true;
     if (!hazardSize[o.type]) return false;
     return o.used || (air >= 20 && o.type !== 'tower' && o.z < riderZ + 45);
   };
@@ -1022,9 +1069,9 @@ function draw() {
   for (const o of sorted) if (pursuing ? o.z < babyZ : behindRider(o)) obj(o);
   if (pursuing) {
     drawPursuer();
-    drawCrossings(feetY, true);
     for (const o of sorted) if (o.z >= babyZ && behindRider(o)) obj(o);
   }
+  if (chase) drawCrossings('middle');
   if (state !== 'catch') {
     adam();
     if (grinding) {
@@ -1037,6 +1084,7 @@ function draw() {
   }
   for (const o of sorted) if (!behindRider(o)) obj(o);
   for (let p of snow) oval(sx(p.x), p.y, 3, 2, '#fff');
+  drawCrossings('front');
   if (state === 'catch') {
     box(0, 0, W, H, '#16355455');
     drawPursuer();
@@ -1046,12 +1094,12 @@ function draw() {
   box(15, 12, 570, 5, '#a5c6d7');
   box(15, 12, 570 * clamp(d / r.len, 0, 1), 5, '#268c88');
   if (r.station) box(12 + (570 * r.station) / r.len, 8, 6, 13, '#d85d29');
-  let yy = r.len / 0.14 - world + P;
+  let yy = r.len / metersPerPixel - world + P;
   if (yy < H + 100) {
-    let xx = sx(center(r.len / 0.14));
+    let xx = sx(center(r.len / metersPerPixel));
     const lodge = alpine.get('lodge');
     if (lodge && /Lodge|Mill/.test(r.base)) g.drawImage(lodge, xx - 85, yy + 4, 170, 170);
-    const half = width(r.len / 0.14) / 2;
+    const half = width(r.len / metersPerPixel) / 2;
     line(xx - half, yy, xx + half, yy, '#173d50', 6);
     for (let i = -half; i < half; i += 16) box(xx + i, yy - 3, 8, 6, 'white');
     g.fillStyle = '#173d50';

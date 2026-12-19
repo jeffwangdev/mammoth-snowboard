@@ -1,3 +1,8 @@
+// Keep trail lengths, elevations and lodge markers in mapped meters. Four
+// times the ride time at 4/3 speed requires 16/3 as much playable snow.
+const speedScale = 4 / 3;
+const metersPerPixel = 0.14 / (4 * speedScale);
+
 // Lift pin, itinerary, destination, rating and arcade tuning.
 const courses = [
   ['8', ['Holiday'], 'Trail end', '🟢', 390, 460, 400],
@@ -99,7 +104,7 @@ function buildCourse([pin, names, base, icon, max, width, gap]) {
     // Ease through the lodge so either lane is reachable without a hard turn.
     const approach = station ? Math.min(1, Math.max(0, (Math.abs(m - station) - 55) / 75)) : 1;
     const sideways = cross * 1.02 * approach;
-    if (i) offset += (sideways * step) / 0.14;
+    if (i) offset += (sideways * step) / metersPerPixel;
     const slope = (elevation(profile, m - 50) - elevation(profile, m + 50)) / 100;
     const grade = Math.min(1.07, Math.max(0.85, 0.93 + (slope - drop / length) * 0.7));
     // Both riders cover less forward distance during a long traverse.
@@ -115,7 +120,7 @@ function buildCourse([pin, names, base, icon, max, width, gap]) {
   // always moves the dot equally far down the inset, even on switchbacks.
   const offsets = line.map((sample) => sample.offset);
   const left = Math.min(...offsets), right = Math.max(...offsets);
-  const scale = Math.min(84 / (right - left), 240 / (length / 0.14));
+  const scale = Math.min(84 / (right - left), 240 / (length / metersPerPixel));
   const map = offsets.map((value, i) => [
     535 + (value - (left + right) / 2) * scale,
     43 + 82 * i / (offsets.length - 1),
@@ -129,7 +134,7 @@ function buildCourse([pin, names, base, icon, max, width, gap]) {
     station,
     base,
     icon,
-    max,
+    max: max * speedScale,
     width,
     gap,
     lift: names.join(' / '),
@@ -143,7 +148,7 @@ function buildCourse([pin, names, base, icon, max, width, gap]) {
 const realRuns = courses.map(buildCourse);
 
 function routeSample(z, key) {
-  const pos = clamp((z * 0.14) / r.step, 0, r.line.length - 1);
+  const pos = clamp((z * metersPerPixel) / r.step, 0, r.line.length - 1);
   const i = Math.min(Math.floor(pos), r.line.length - 2);
   return r.line[i][key] + (r.line[i + 1][key] - r.line[i][key]) * (pos - i);
 }
@@ -182,8 +187,9 @@ function drawRouteMap() {
   g.restore();
 }
 
-function atStation(z) {
-  return r.station && Math.abs(z * 0.14 - r.station) < 110;
+function atStation(z, end = z) {
+  const fork = r.station / metersPerPixel;
+  return r.station && z < fork + 790 && end > fork - 790;
 }
 
 function legName(distance) {
@@ -193,12 +199,12 @@ function legName(distance) {
 
 function stationExit() {
   // Keep the lodge exit in view from the center of even the widest trail.
-  return center(r.station / 0.14) - 85;
+  return center(r.station / metersPerPixel) - 85;
 }
 
 function drawStation() {
   if (!r.station) return;
-  const z = r.station / 0.14,
+  const z = r.station / metersPerPixel,
     y = P + z - world;
   if (y < -40 || y > H + 190) return;
   const left = sx(center(z) - width(z) / 2),
@@ -218,7 +224,7 @@ function drawStation() {
   g.restore();
 }
 function routeHint() {
-  if (r.station && d < r.station && r.station - d < 200)
+  if (r.station && d < r.station && r.station - d < 1900 * metersPerPixel)
     return '◀ McCoy · Stop   |   ↓ Continue · ' + Math.ceil(r.station - d) + ' m';
   const direction = routeSample(world + 145, 'sideways');
   if (Math.abs(direction) > 0.56) return direction < 0 ? '◀ HOLD LEFT' : 'HOLD RIGHT ▶';

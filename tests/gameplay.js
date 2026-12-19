@@ -130,6 +130,63 @@
     check(hit(0) === (type === 'tower'), type + ' jump clearance');
     air = 0;
   }
+  // Use the actual animated and mirrored mammoth outline, including tusks.
+  for (const bank of [-1, 1]) {
+    for (const phase of [0.04, 0.18, 0.3]) {
+      isolate(realRuns[0]);
+      world = 100;
+      rideTime = phase;
+      const mammoth = { type: 'mammoth', x, z: world, bank };
+      mammoth.x -= mammothPose(mammoth).x - W / 2;
+      const rows = silhouette(() => obj(mammoth));
+      for (const { tilt, rows: board } of riders) {
+        edge = tilt;
+        for (const side of [-1, 1]) {
+          const limit = Math.max(...rows.map((o, i) => side > 0
+            ? board[i].right - o.left : o.right - board[i].left));
+          const hit = pixels => touchesHazard({ ...mammoth, x: mammoth.x + side * pixels });
+          check(hit(limit - 1), 'mammoth visible contact ' + [bank, phase, tilt, side]);
+          check(!hit(limit + 4), 'mammoth transparent gap ' + [bank, phase, tilt, side]);
+        }
+      }
+      air = 65;
+      check(!touchesHazard(mammoth), 'mammoth jump clearance');
+    }
+  }
+  for (const type of ['mammoth', 'skier', 'tree']) {
+    isolate(realRuns[0]);
+    const obstacle = { x: x + 16, z: 88, bank: 1, type };
+    (type === 'mammoth' ? herd : objects).push(obstacle);
+    for (let i = 0; i < 15 && !crashes; i++) update(0.02);
+    check(crashes === 1 && obstacle.used && obstacle.hit, type + ' missing impact');
+    const pixels = () => {
+      g.clearRect(0, 0, W, H);
+      obj(obstacle);
+      return g.getImageData(0, 0, W, H).data;
+    };
+    const initial = pixels();
+    for (let i = 0; i < 22; i++) update(0.02);
+    const after = pixels();
+    check(after.some((v, i) => v !== initial[i]), type + ' frozen reaction');
+    if (type === 'skier') {
+      check(obstacle.x > x + 55 && after.some((v, i) => i % 4 === 0 &&
+        v === 193 && after[i + 1] === 40 && after[i + 2] === 57), 'skier skid and angry balloon');
+    }
+    if (type === 'tree') {
+      const powder = g.getImageData(W / 2 - 80, P + obstacle.z - world + 5, 200, 26).data;
+      check(powder.some((v, i) => i % 4 === 0 && v === 255 && powder[i + 3] === 255), 'no fallen snow');
+    }
+    if (type === 'mammoth') {
+      for (let i = 0; i < 25; i++) update(0.02);
+      check(!pixels().some(Boolean) && !mammothMeals, 'exploded mammoth still present');
+      chase = true;
+      gap = 380;
+      obstacle.z = world + babyY() - P + 39;
+      updateMeals(0);
+      check(!snack, 'exploded mammoth was grabbed');
+    }
+    check(crashes === 1, type + ' hit twice');
+  }
   for (const [type, dx] of [['sign', -66], ['tower', -34], ['skier', -36]]) {
     isolate(realRuns[0]);
     add(99, x + dx, type);
@@ -195,16 +252,20 @@
   const checkedJumps = new Set();
   for (const route of realRuns) {
     start(route);
-    for (world = 0; world < route.len / 0.14; world += 950) populate();
+    for (world = 0; world < route.len / metersPerPixel; world += 950) populate();
     const pairs = objects.filter(o => o.type === 'ramp').map(ramp =>
       [ramp, objects.find(o => o.type === 'ring' && o.rampZ === ramp.z)]);
     check(pairs.length > 0, 'no rings to test');
     for (const [ramp, ring] of pairs) {
       check(ring, ramp.kind + ' missing ring');
+      const landing = ramp.z + 2 * parkJumps[ramp.kind].launch / gravity * route.max * 1.07;
+      check(!atStation(ramp.z, landing) && landing < route.len / metersPerPixel,
+        'jump cuts across station or finish');
       checkedJumps.add(ramp.kind);
       for (const pace of [0.62, 0.92, 1.08]) {
         isolate(route);
         world = ramp.z - 9;
+        d = world * metersPerPixel;
         x = ramp.x;
         speed = route.max * routeSample(world, 'pace') * pace;
         const target = add(ring.z, ring.x, 'ring', { height: ring.height });
@@ -228,6 +289,25 @@
 
   for (const kind of ['rail', 'box']) {
     const profile = parkRails[kind];
+    isolate(realRuns[0]);
+    for (const side of [-1, 1]) {
+      for (const mode of ['carve', 'clear', 'jump']) {
+        isolate(realRuns[0]);
+        const feature = add(5, x + side * (profile.half + 55), 'grind', { kind });
+        update(0.02);
+        check(!grinding && !crashes && !feature.used, kind + ' missed entry');
+        world = feature.z + profile.length / 2;
+        edge = input = side;
+        x = feature.x - side * (profile.deck + (mode === 'clear' ? 50 : 40));
+        if (mode === 'jump') air = 65;
+        update(0.02);
+        check(!grinding && crashes === Number(mode === 'carve'), kind + ' side ' + side + ' ' + mode);
+        world = feature.z + profile.length + 20;
+        x = feature.x;
+        update(0.02);
+        check(crashes === Number(mode === 'carve'), kind + ' ghost hit past deck');
+      }
+    }
     isolate(realRuns[0]);
     const grind = add(5, x + profile.half + 6, 'grind', { kind });
     update(0.02);
@@ -275,7 +355,7 @@
   check(x < center(world) + width(world) / 2 && score > speed * 0.02 * 0.02, 'old bank now groomed');
   // The layout exposes a park sequence even at the shortest route length.
   start(realRuns[0]);
-  world = r.len / 0.14 - 1300;
+  world = r.len / metersPerPixel - 1300;
   populate();
   check(parkLine.every(kind => objects.some(o => o.kind === kind)), 'Holiday park feature variety');
   check(objects.filter(o => o.type === 'ramp' || o.type === 'grind')
@@ -302,6 +382,10 @@
   }
   for (const route of realRuns) {
     isolate(route);
+    const oldMax = courses[realRuns.indexOf(route)][4];
+    check(Math.abs(route.max / oldMax - 4 / 3) < 1e-9, 'cruising speed');
+    const oldSeconds = route.len / (oldMax * 0.14);
+    check(Math.abs(route.len / (route.max * metersPerPixel) - 4 * oldSeconds) < 1e-6, 'ride duration');
     let previousY = 42;
     for (let percent = 0; percent <= 100; percent++) {
       const [px, py] = mapPosition(route.len * percent / 100).at;
@@ -312,7 +396,7 @@
     let traverse = 0,
       longest = 0,
       last = 0;
-    while (state === 'play' && rideTime < 180) {
+    while (state === 'play' && rideTime < 720) {
       if (!crashes && d > r.len * 0.55) crash();
       follow();
       check(sx(x) === W / 2, 'camera drift');
@@ -329,8 +413,8 @@
   for (const route of realRuns.filter((t) => t.station)) {
     for (const stop of [false, true]) {
       isolate(route);
-      d = r.station - 35;
-      world = d / 0.14;
+      d = r.station - 350 * metersPerPixel;
+      world = d / metersPerPixel;
       x = center(world);
       score = 725;
       rings = 4;
@@ -359,8 +443,8 @@
   for (const legacy of [false, true]) {
     isolate(realRuns[0]);
     if (legacy) delete biteArt.girl;
-    d = r.len * 0.45 - 0.1;
-    world = d / 0.14;
+    d = r.len * 0.45 - 2 * metersPerPixel;
+    world = d / metersPerPixel;
     x = center(world);
     check(!chase && !sprintRemaining(), 'stale entrance on retry');
     update(0.02);
@@ -412,6 +496,28 @@
     const wired = pixel();
     const visible = wired.some((value, i) => Math.abs(value - clear[i]) > 20);
     check(visible === front, 'gondola cable depth ' + height);
+  }
+  // The cable and every cabin pass over Adam, then behind him, even in
+  // midair. Trace actual canvas draws while crossing in each lateral lane.
+  for (const pursuit of [false, true]) {
+    chase = pursuit;
+    for (const lane of [-150, 150]) {
+      x = babyX = center(crossing) + lane;
+      for (const past of [-1, 1]) {
+        world = crossing + cableSlope * lane + past;
+        air = 130;
+        const order = [];
+        const drawImage = g.drawImage;
+        g.drawImage = function (image, ...args) {
+          if (image === alpine.get('cabin')) order.push('cabin');
+          if (image === alpine.get('air')) order.push('rider');
+          return drawImage.call(this, image, ...args);
+        };
+        try { draw(); } finally { g.drawImage = drawImage; }
+        check(order.includes('rider') && order.includes('cabin') &&
+          (past < 0 ? order[0] === 'rider' : order.at(-1) === 'rider'), 'rider gondola order ' + order);
+      }
+    }
   }
   // Place the skier's center relative to Babyzilla's bow tie.
   function stageGrab(dx, dy) {
@@ -514,7 +620,8 @@
   biteArt.girl = sheet;
   isolate(realRuns[0]);
   add(95, x, 'skier');
-  herd.push({ x: center(390) + 68, z: 390, bank: 1, type: 'mammoth' });
+  // Pass clear of the tusks while keeping the mammoth within reach after the skier.
+  herd.push({ x: center(560) + 110, z: 560, bank: 1, type: 'mammoth' });
   update(0.02);
   check(!snack, 'inactive chase ate target');
   chase = true;
@@ -522,7 +629,7 @@
   update(0.02);
   check(!snack && !objects[0].eaten, 'skier disappeared ahead of rider');
   const bites = new Set();
-  for (let i = 0; i < 200; i++) {
+  for (let i = 0; i < 230; i++) {
     // Hold straight into the skier before following Holiday’s first bend.
     if (world < 100) update(0.02);
     else follow();

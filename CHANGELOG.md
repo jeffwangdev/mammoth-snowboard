@@ -1,5 +1,12 @@
 # Changelog
 
+## V0.32 — Longer rides and obstacle reactions
+
+- All 13 descents take about four times as long at cruising pace. Downhill speed is up by a third, with roughly 10% more park features per stretch of snow.
+- Ride onto rails and boxes through the entry wedge. Clipping the side causes a wipeout. A jump that clears the deck is safe.
+- Hit a skier and they tumble, skid and shout. Trees shake and shed powder. Mammoths now have collisions that follow their moving silhouettes and explode on impact.
+- The gondola and cable pass over the rider and Babyzilla in the order each crosses underneath.
+
 ## V0.31 — Park flow
 
 - Removed overhead park signs and jump flags; downhill chevrons and the feature silhouettes remain.
