@@ -1,5 +1,11 @@
 # Changelog
 
+## V0.49 — Follow the turns
+
+- Followers ski their own lines through your recent turns, lean into carves and leave paired ski tracks.
+- Babyzilla grabs reachable followers before the rider and other guests. Each successful grab removes 0.1× from the multiplier. Your collected tops stay banked.
+- Cheering skiers and followers are about 10% larger. The updated poses have smaller golden-tan stars.
+
 ## V0.48 — Barrel tap rewards
 
 - Only a barrel tap on a cheering skier collects a top, recruits her and adds 0.1× to the multiplier.

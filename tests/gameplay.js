@@ -677,6 +677,57 @@
   isolate(flat);
   check(!followers.length && scoreMultiplier() === 1 && topCount === beforeTops + 2, 'run reset');
 
+  // Followers ski the rider's recent line with different delays. Verify
+  // the animation actually changes sides and settles when the board does.
+  jump();
+  add(30, x + 6, 'cheer');
+  update(0.02);
+  add(world + 59, x - 6, 'cheer');
+  for (let i = 0; i < 90; i++) update(0.02);
+  const [rightFan, leftFan] = followers;
+  check(followers.length === 2 && followers.every(o => guestArt(o) === alpine.get('follow2')),
+    'straight skiing pose');
+  const initialX = rightFan.x, startX = x;
+  input = 0.67;
+  for (let i = 0; i < 8; i++) update(0.02);
+  check(x > startX + 5 && Math.abs(rightFan.x - initialX) < 1, 'no follower turn delay');
+  for (let i = 0; i < 27; i++) update(0.02);
+  check(rightFan.x > initialX + 30 && rightFan.turn > leftFan.turn &&
+    followers.every(o => guestArt(o) === alpine.get('follow1') && o.trail.length > 5), 'right carve');
+  input = -0.67;
+  for (let i = 0; i < 40; i++) update(0.02);
+  check(followers.every(o => guestArt(o) === alpine.get('follow0')), 'left carve');
+  input = 0;
+  for (let i = 0; i < 70; i++) update(0.02);
+  check(followers.every(o => guestArt(o) === alpine.get('follow2')), 'straighten after turn');
+
+  // Both followers, the rider, a mammoth and a skier are within reach.
+  // A miss costs nothing. Each successful grip takes one bonus away and
+  // the rider catch must wait until both follower bites have played.
+  const ownedTops = topCount;
+  chase = true;
+  gap = 70;
+  babyX = x;
+  const nearby = add(world + babyY() - P + 14, x, 'skier');
+  herd.push({ type: 'mammoth', x, z: world + babyY() - P + 39, bank: 1 });
+  updateMeals(0);
+  check(snack?.target === rightFan, 'other NPC took priority');
+  rightFan.x += 160;
+  updateMeals(gripAt);
+  check(!rightFan.eaten && scoreMultiplier() === 1.2 && snack?.target === leftFan, 'missed follower swipe');
+  for (let i = 0; i < 110 && state === 'play'; i++) {
+    speed = 60;
+    update(0.02);
+    if (i === 2) check(!caught && scoreMultiplier() === 1.2, 'premature bonus loss');
+    if (i === 12) check(leftFan.eaten && !caught && scoreMultiplier() === 1.1, 'first follower grip');
+    if (i === 65) check(rightFan.eaten && !caught && scoreMultiplier() === 1, 'second follower grip');
+    if (i % 6 === 0) draw();
+  }
+  check(caught && skierMeals === 2 && !nearby.eaten && !mammothMeals && topCount === ownedTops,
+    'follower priority or permanent collection lost');
+  isolate(flat);
+  check(!riderLine.length && !followers.length, 'stale follower tracks on restart');
+
   // The forest slows a grounded board quickly on both sides. Keep enough
   // edge control to return to the groomed trail and regain cruising speed.
   for (const side of [-1, 1]) {

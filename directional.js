@@ -19,7 +19,8 @@ function preloadSprite(name) {
   // Change the asset URL too so installed copies discard the old forward-facing poses.
   const strip = ['hotdog', 'cheer', 'follow'].includes(name);
   const ext = strip || name === 'sprawl' || name === 'stomp' ? '.webp' : '.png';
-  image.src = new URL(name + ext + (name.startsWith('right') ? '?v=20' : ''), spriteRoot);
+  const version = name === 'follow' ? '?v=49' : name.startsWith('right') ? '?v=20' : '';
+  image.src = new URL(name + ext + version, spriteRoot);
   return image.decode().then(()=>{
     if (strip) {
       for (let i = 0; i < image.width / 256; i++) {

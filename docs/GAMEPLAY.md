@@ -1,6 +1,6 @@
 # Gameplay quick reference
 
-V0.48 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
+V0.49 runs as classic scripts in the order listed at the end of index.html. Edit the owning source and update this note when the behavior changes.
 
 | Area | Source | Behavior |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ V0.48 runs as classic scripts in the order listed at the end of index.html. Edit
 - The hand closes after 0.14 seconds. A skier or mammoth must have passed Adam by at least 16 downhill pixels and be within 108 pixels of the chosen shoulder at both approach and contact. Targets within 42 pixels of center must be reachable by both hands. The grip uses the current skier pose or mammoth jump and sway.
 - Her sleeves extend up to 74 pixels. She leans into longer grabs while keeping the 108-pixel range. The cable and cabins share a layer. It moves behind the rider as the board clears the span at his lateral position, then behind Babyzilla as her feet clear it in her lane. A jump uses the board’s position on the snow for this comparison.
 - Babyzilla releases at 0.41 seconds, bites at 0.76 seconds and finishes giggling at 1.27 seconds. A new grab can start 0.16 seconds after the bite. The rider catch freezes play and stretches the sequence to 1.70 seconds. Reduced motion suppresses the zoom, spin, recoil and flying droplets.
-- V0.48 keeps the V0.21 run format and ruleset 1 for shared scores.
+- V0.49 keeps the V0.21 run format and ruleset 1 for shared scores.
 
 ## Camera and trail
 
@@ -53,7 +53,7 @@ For other obstacles, airborne checks and browsers that block canvas reads, the g
 | Rock | 24 | 12 |
 | Skier | 17 | 14 |
 | Hot dog | 23 | 14 |
-| Cheering skier | 15 | 14 |
+| Cheering skier | 17 | 15 |
 | Mammoth | 40 | 19 |
 | Rail | 10.5 | 85 |
 | Fun box | 27.5 | 65 |
@@ -73,7 +73,9 @@ impacts.js uses the ride clock for collision reactions. Struck trees shake and d
 
 The three moving guest types share collision masks, board taps, directional falls, angry reactions and Babyzilla’s reach and grip checks. The bunless hot dog wobbles side to side and kicks the snowboard up on impact. A cheering skier pumps her fists and skids into a seated pose. Only a barrel tap collects her top and moves her into the follower formation. Her top spins toward the upper-left badge. A ground collision leaves the skier behind and sends her top onto the snow without changing the collection or multiplier. Reduced motion skips both flying animations.
 
-crowd.js stores the lifetime count under `mammoth-bikini-tops` in browser local storage. If storage is unavailable the total lasts for the session. Followers reset on a new run. They join staggered rows behind the rider after their initial slide and cannot collide with the rider again. Babyzilla can still grab them. A successful grip removes only that follower from the formation. Her top remains in the collection.
+crowd.js stores the lifetime count under `mammoth-bikini-tops` in browser local storage. If storage is unavailable the total lasts for the session. Followers reset on a new run. After the initial slide, followers ski staggered lines behind Adam. Each samples his recent path by downhill distance, including jumps. The first pair skis 92 pixels back. Left and right track slightly different points along the line. Lateral motion controls the carve pose, with two short ski tracks behind each follower. They cannot collide with the rider again.
+
+Babyzilla checks reachable followers before the rider, mammoths and other guests. She finishes a follower bite before starting a rider catch. A successful grip removes only that follower and her 0.1× bonus. A missed swipe leaves the bonus intact. Collected tops remain in the collection.
 
 The badge shows the total and the current multiplier. Each follower adds 0.1× to distance, taps, clean landings and grind earnings. The recruiting tap pays at the previous multiplier. A grind tracks the rate as each part of the deck is ridden. Shared scores include bonuses in the existing score field. The existing skier meal field counts all skiers and snowboarders.
 

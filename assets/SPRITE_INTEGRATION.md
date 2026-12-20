@@ -69,3 +69,9 @@ GPT Image used alpine/skier.png and center.png for the hot dog and cheering skie
 - hotdog.webp has two wobbles, a board kick, a sprawl and the neutral riding pose.
 - cheer.webp has three cheering poses. The animation plays 0, 1, 2, 1.
 - follow.webp has left and right carves with pink star pasties, a surprised upright pose and an upright seated skid. Keep the head above the skis during the skid. crowd.js draws the flying top and collection badge.
+
+## V0.49
+
+GPT Image generated the refreshed follow.webp strip from the V0.47 adult follower poses and a new smiling glide reference. The four transparent cells are left carve, right carve, straight glide and seated skid. Each is 256 pixels square. The dark outlines distinguish the smaller golden-tan stars. Use the versioned strip URL in directional.js to refresh installed copies.
+
+The cheering skier and follower now draw at 86 pixels. The standing rectangle starts 65 pixels above the bindings, and the tap surface is 62 pixels up. The follower's own smoothed lateral speed selects her pose and lean. Use the same lowered center for Babyzilla's grip.

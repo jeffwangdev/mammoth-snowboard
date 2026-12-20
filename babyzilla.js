@@ -40,7 +40,9 @@ function targetPoint(o) {
   const mammoth = o.type === 'mammoth' ? mammothPose(o) : null;
   // Center the grip on the same image rectangle that is on the snow.
   const rect = contactRects[o.type];
-  const lift = mammoth ? 39 + mammoth.jump : o.hit ? 14 : -rect[1] - rect[3] / 2;
+  const lift = mammoth ? 39 + mammoth.jump
+    : o.hit && o.type === 'cheer' ? 21 - (reducedFX.matches ? 0 : Math.abs(o.turn || 0) * 3)
+    : o.hit ? 14 : -rect[1] - rect[3] / 2;
   return {
     x: (mammoth ? mammoth.x : sx(o.x)) - origin,
     y: P + o.z - world - lift - babyY(),
@@ -176,7 +178,7 @@ function drawBabyzilla() {
       g.translate(-sx(x), -riderY() + riderGripHeight());
       if (!riderPose()) paintPose('ride', 0, sx(x), riderY(), 1);
     } else {
-      const size = snack.target.hit ? 78 : contactRects[snack.target.type][2];
+      const size = snack.target.hit && snack.target.type === 'hotdog' ? 78 : contactRects[snack.target.type][2];
       if (snack.mammoth) g.scale(-snack.target.bank, 1);
       g.drawImage(target.image, -size / 2, -size / 2, size, size);
     }

@@ -12,8 +12,8 @@ function guestArt(o) {
     return alpine.get('hotdog' + (Math.abs(wobble) < 0.35 ? 4 : wobble > 0 ? 0 : 1)) || alpine.get('skier');
   }
   if (o.hit) {
-    const turn = Math.sin(rideTime * 3 + o.hit.time);
-    return alpine.get('follow' + (turn > 0 ? 0 : 1)) || alpine.get('skier');
+    const pose = o.turn < -0.16 ? 0 : o.turn > 0.16 ? 1 : 2;
+    return alpine.get('follow' + pose) || alpine.get('skier');
   }
   const cheer = [0, 1, 2, 1][Math.floor(phase * 5) % 4];
   return alpine.get('cheer' + cheer) || alpine.get('skier');
@@ -26,7 +26,7 @@ try {
   if (Number.isSafeInteger(saved) && saved > 0) topCount = saved;
 } catch {}
 
-let followers = [];
+let followers = [], riderLine = [];
 function scoreTenths() {
   return 10 + followers.length;
 }
@@ -53,12 +53,26 @@ function collectTop(o) {
   while (occupied.has(slot) && occupied.has(slot + 1)) slot += 2;
   const preferred = o.hit.side > 0 ? 1 : 0;
   o.slot = slot + (occupied.has(slot + preferred) ? 1 - preferred : preferred);
+  o.turn = 0;
+  o.trail = [];
   followers.push(o);
 }
 
-// Let the impact finish, then ski into staggered rows behind the rider.
-// The same guest moves from the hazard list to the formation, never both.
-function updateFollowers() {
+// Record actual travel, including jumps. Distance sampling lets the crew
+// take the same bends at different speeds and holds their line at a stop.
+function riderLineX(z) {
+  for (let i = riderLine.length - 1; i >= 0; i--) {
+    const a = riderLine[i];
+    if (a.z > z) continue;
+    const b = riderLine[i + 1] || { x, z: world };
+    return a.x + (b.x - a.x) * (z - a.z) / (b.z - a.z);
+  }
+  return riderLine[0].x;
+}
+
+function updateFollowers(dt) {
+  if (!riderLine.length || world - riderLine.at(-1).z >= 5) riderLine.push({ x, z: world });
+  while (riderLine.length > 1 && riderLine[1].z < world - 900) riderLine.shift();
   for (const guest of followers) {
     const i = guest.slot;
     const age = rideTime - guest.hit.time;
@@ -66,8 +80,13 @@ function updateFollowers() {
     const side = i % 2 ? 1 : -1;
     const lane = Math.floor(i / 2) % 3;
     const row = Math.floor(i / 6);
-    const targetX = x + side * (158 + lane * 68);
-    const targetZ = world - 92 - row * 86 - lane * 21;
+    const targetZ = world - 92 - row * 186 - lane * 62;
+    // Stagger the timing slightly on either side. Keep the outer lanes
+    // on screen even when a long traverse spans several screen widths.
+    const pathX = riderLineX(targetZ + side * 14);
+    const offset = side * (132 + lane * 68);
+    const targetX = x + clamp(pathX - x + offset, -310, 310);
+    const previousX = guest.x;
     if (join < 1) {
       slideSkier(guest);
       guest.x += (targetX - guest.x) * join;
@@ -76,7 +95,30 @@ function updateFollowers() {
       guest.x = targetX;
       guest.z = targetZ;
     }
+    const turn = clamp((guest.x - previousX) / Math.max(1, 320 * dt), -1, 1);
+    guest.turn += (turn - guest.turn) * (1 - Math.exp(-12 * dt));
+    if (join < 1) continue;
+    const trail = guest.trail;
+    if (!trail.length || guest.z - trail.at(-1).z >= 6) trail.push({ x: guest.x, z: guest.z });
+    while (trail.length && guest.z - trail[0].z > 105) trail.shift();
   }
+}
+
+function drawFollowerTracks() {
+  if (!followers.length) return;
+  g.beginPath();
+  for (const guest of followers) {
+    for (const ski of [-5, 5]) {
+      g.moveTo(sx(guest.x) + ski, P + guest.z - world);
+      for (let i = guest.trail.length - 1; i >= 0; i--) {
+        const mark = guest.trail[i];
+        g.lineTo(sx(mark.x) + ski, P + mark.z - world);
+      }
+    }
+  }
+  g.strokeStyle = '#91b4c980';
+  g.lineWidth = 1.6;
+  g.stroke();
 }
 
 function drawTop(px, py, scale, angle) {

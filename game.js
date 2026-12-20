@@ -197,6 +197,7 @@ function start(t) {
   tracks = [];
   droppedBeers = [];
   followers = [];
+  riderLine = [];
   snow = [];
   clear();
   $('menu').hidden = true;
@@ -380,7 +381,7 @@ const hazardSize = {
   rock: [24, 12],
   skier: [17, 14],
   hotdog: [23, 14],
-  cheer: [15, 14],
+  cheer: [17, 15],
   mammoth: [40, 19],
   tower: [15, 10],
   sign: [47, 10],
@@ -393,7 +394,7 @@ const contactRects = {
   tower: [-80, -157, 160, 160],
   skier: [-39, -53, 78, 78],
   hotdog: [-43, -69, 86, 86],
-  cheer: [-39, -59, 78, 78],
+  cheer: [-43, -65, 86, 86],
   mammoth: [-50, -89, 100, 100],
 };
 const masks = new WeakMap();
@@ -451,7 +452,7 @@ function overlapMasks(rider, obstacle, dx, dz) {
 const tapDepth = 28, tapAbove = 16, tapSide = 25;
 const topSurfaces = {
   rock: [29, 15], sign: [79, 40], groomer: [76, 32], tower: [150, 21],
-  tree: [0, 10], skier: [47, 9], hotdog: [62, 11], cheer: [56, 10], mammoth: [76, 31],
+  tree: [0, 10], skier: [47, 9], hotdog: [62, 11], cheer: [62, 11], mammoth: [76, 31],
 };
 
 function treeHeight(o) {
@@ -641,8 +642,8 @@ function update(dt) {
     babyX = x;
     msg('DADDY! THE BABY IS COMING!');
   }
+  updateFollowers(dt);
   if (chase && updateChase(dt, off)) return;
-  updateFollowers();
   updateMeals(dt);
   score += speed * dt * (off ? 0.012 : 0.035) * scoreMultiplier();
   if (r.station && before < r.station && d >= r.station && x < stationExit() && !air) {
@@ -1171,6 +1172,7 @@ function draw() {
   for (const track of tracks) g.lineTo(sx(track.x), track.z - world + P);
   g.strokeStyle = '#a9cbdc88';
   g.stroke();
+  drawFollowerTracks();
   drawStation();
   // During a tap the shadow belongs on the snow beneath the obstacle.
   if (air && state !== 'catch') riderShadow();

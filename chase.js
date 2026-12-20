@@ -4,6 +4,7 @@ const stopTime = 0.43,
   recoveryTime = 1.45;
 let crashStyle, respite, rescueGap, protectedFall, topSpeed, snack, skierMeals, mammothMeals;
 let sprintStart, trailPursuit;
+const nextGrabAt = snapAt + 0.16;
 let herd = [],
   nextMammoth;
 
@@ -40,6 +41,14 @@ function updateChase(dt, inTrees = false) {
   if (sprintRemaining() || (protectedFall && inv > 0)) return false;
   const attempt = grabAttempt({ type: 'rider' });
   if (attempt) {
+    // Don't overwrite a follower mid-grab, or catch Adam ahead of a
+    // follower already within reach. A missed swipe still costs no bonus.
+    if (snack && isFollower(snack.target) && snack.age < nextGrabAt) return false;
+    const first = biteArt.girl && guestAttempt(followers);
+    if (first) {
+      if (!snack?.grip || snack.age >= nextGrabAt) snack = first;
+      return false;
+    }
     caught = true;
     if (biteArt.girl || artwork.has('catch')) {
       snack = attempt;
@@ -72,6 +81,16 @@ function crash() {
   air = az = spin = goal = grab = points = flip = flipGoal = speed = vx = edge = 0;
   clear();
   msg('YARD SALE!');
+}
+
+function guestAttempt(group) {
+  for (const o of group) {
+    if (o.hit && (o.type === 'mammoth' || rideTime - o.hit.time < skierFallTime)) continue;
+    if (o.eaten || (o.type !== 'mammoth' && !isGuest(o)) || world - o.z < 16) continue;
+    const attempt = grabAttempt(o);
+    if (attempt) return attempt;
+  }
+  return null;
 }
 
 function updateMeals(dt) {
@@ -109,17 +128,9 @@ function updateMeals(dt) {
     }
   }
   while (herd.length && herd[0].z < world - P - 50) herd.shift();
-  if (!chase || sprintRemaining() > 0 || !biteArt.girl || (snack && snack.age < snapAt + 0.16)) return;
-  for (const group of [herd, objects, followers]) {
-    for (const o of group) {
-      if (o.hit && (o.type === 'mammoth' || rideTime - o.hit.time < skierFallTime)) continue;
-      if (o.eaten || (o.type !== 'mammoth' && !isGuest(o)) || world - o.z < 16) continue;
-      const attempt = grabAttempt(o);
-      if (!attempt) continue;
-      snack = attempt;
-      return;
-    }
-  }
+  if (!chase || sprintRemaining() > 0 || !biteArt.girl || (snack && snack.age < nextGrabAt)) return;
+  const attempt = guestAttempt(followers) || guestAttempt(herd) || guestAttempt(objects);
+  if (attempt) snack = attempt;
 }
 
 // Use the same leap and sway for collision, rendering and hand placement.

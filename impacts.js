@@ -119,7 +119,12 @@ function drawAngrySkier(o) {
   g.rotate(-angle * down * (o.type === 'cheer' ? 0.25 : 1));
   if (o.type === 'cheer') {
     const pose = age >= skierFallTime ? guestArt(o) : alpine.get(down > 0.46 ? 'follow3' : 'follow2');
-    g.drawImage(pose || image, -39, -45 + down * 9, 78, 78);
+    if (isFollower(o) && age >= skierFallTime && !reducedFX.matches) {
+      // Settle lower into a carve, then rise back to the straight pose.
+      g.translate(0, Math.abs(o.turn) * 3);
+      g.rotate(o.turn * 0.09);
+    }
+    g.drawImage(pose || image, -43, -50 + down * 10, 86, 86);
   } else if (o.type === 'hotdog') {
     const pose = age >= skierFallTime ? guestArt(o) : alpine.get(down > 0.66 ? 'hotdog3' : 'hotdog2');
     g.drawImage(pose || image, -39, -48 + down * 8, 78, 78);
