@@ -17,15 +17,23 @@ const scenery = ['fir','mammoth','sign','groomer','cabin','lodge','tower','pine'
 function preloadSprite(name) {
   const image = new Image();
   // Change the asset URL too so installed copies discard the old forward-facing poses.
-  const ext = name === 'sprawl' || name === 'stomp' ? '.webp' : '.png';
+  const strip = ['hotdog', 'cheer', 'follow'].includes(name);
+  const ext = strip || name === 'sprawl' || name === 'stomp' ? '.webp' : '.png';
   image.src = new URL(name + ext + (name.startsWith('right') ? '?v=20' : ''), spriteRoot);
   return image.decode().then(()=>{
-    alpine.set(name,image);
+    if (strip) {
+      for (let i = 0; i < image.width / 256; i++) {
+        const frame = document.createElement('canvas');
+        frame.width = frame.height = 256;
+        frame.getContext('2d').drawImage(image, -i * 256, 0);
+        alpine.set(name + i, frame);
+      }
+    } else alpine.set(name,image);
     return true;
   },()=>false);
 }
 const riderReady = Promise.all([...angles,'air'].map(preloadSprite)).then(ok=>ok.every(Boolean));
-const resortReady = Promise.all([...scenery,'skierL','skier','skierR','sprawl','stomp'].map(preloadSprite));
+const resortReady = Promise.all([...scenery,'skierL','skier','skierR','sprawl','stomp','hotdog','cheer','follow'].map(preloadSprite));
 
 const riderRect = [-62, -174 * 124 / 256, 124, 124];
 function riderStance(edge, tuck = 0) {

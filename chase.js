@@ -85,7 +85,10 @@ function updateMeals(dt) {
         snack.grip = point;
         target.eaten = true;
         if (target.type === 'mammoth') mammothMeals++;
-        else skierMeals++;
+        else {
+          skierMeals++;
+          if (target.type === 'cheer' && target.hit) followers = followers.filter(o => o !== target);
+        }
       } else snack = null;
     }
     if (snack?.age >= mealDuration) snack = null;
@@ -97,9 +100,9 @@ function updateMeals(dt) {
     nextMammoth += mammothInterval;
     if (atStation(z) || z > r.finishZ - 180) continue;
     const side = Math.round((z - 790) / mammothInterval) % 2 ? -1 : 1;
-    const offset = Math.min(218, width(z) * 0.42);
-    for (const bank of [side, -side]) {
-      const mx = center(z) + bank * offset;
+    for (const offset of [218, -218, 370, -370]) {
+      const bank = Math.sign(offset) * side;
+      const mx = center(z) + side * offset;
       if (objects.some((o) => nearParkOrObject(o, z, mx, 115, 140))) continue;
       herd.push({ x: mx, z, bank, type: 'mammoth' });
       break;
@@ -107,10 +110,10 @@ function updateMeals(dt) {
   }
   while (herd.length && herd[0].z < world - P - 50) herd.shift();
   if (!chase || sprintRemaining() > 0 || !biteArt.girl || (snack && snack.age < snapAt + 0.16)) return;
-  for (const group of [herd, objects]) {
+  for (const group of [herd, objects, followers]) {
     for (const o of group) {
       if (o.hit && (o.type === 'mammoth' || rideTime - o.hit.time < skierFallTime)) continue;
-      if (o.eaten || (o.type !== 'mammoth' && o.type !== 'skier') || world - o.z < 16) continue;
+      if (o.eaten || (o.type !== 'mammoth' && !isGuest(o)) || world - o.z < 16) continue;
       const attempt = grabAttempt(o);
       if (!attempt) continue;
       snack = attempt;

@@ -130,7 +130,8 @@
     edge = tilt;
     return { tilt, rows: silhouette(riderPose) };
   });
-  for (const [type, z] of [['sign', 100], ['tower', 100], ['skier', 99], ['skier', 100], ['skier', 102]]) {
+  for (const [type, z] of [['sign', 100], ['tower', 100], ['skier', 99], ['skier', 100], ['skier', 102],
+    ['hotdog', 100], ['hotdog', 157], ['hotdog', 200], ['cheer', 100], ['cheer', 132], ['cheer', 165]]) {
     world = z;
     const rows = silhouette(() => obj({ type, x, z }));
     const hit = dx => touchesHazard({ type, x: x + dx, z });
@@ -172,7 +173,7 @@
       check(!touchesHazard(mammoth), 'mammoth jump clearance');
     }
   }
-  for (const type of ['mammoth', 'skier', 'tree']) {
+  for (const type of ['mammoth', 'skier', 'hotdog', 'cheer', 'tree']) {
     isolate(realRuns[0]);
     const obstacle = { x: x + 16, z: 88, bank: 1, type };
     (type === 'mammoth' ? herd : objects).push(obstacle);
@@ -187,9 +188,9 @@
     for (let i = 0; i < 22; i++) update(0.02);
     const after = pixels();
     check(after.some((v, i) => v !== initial[i]), type + ' frozen reaction');
-    if (type === 'skier') {
+    if (isGuest(obstacle)) {
       check(obstacle.x > x + 55 && after.some((v, i) => i % 4 === 0 &&
-        v === 193 && after[i + 1] === 40 && after[i + 2] === 57), 'skier skid and angry balloon');
+        v === 193 && after[i + 1] === 40 && after[i + 2] === 57), type + ' skid and angry balloon');
     }
     if (type === 'tree') {
       const powder = g.getImageData(W / 2 - 80, P + obstacle.z - world + 5, 200, 26).data;
@@ -221,10 +222,11 @@
   }
   // Approach each top at board height, well above it and wide of it.
   // Check the whole path through the collision strip, not just a single frame.
-  for (const [type, height] of [['rock', 26], ['tree', 84], ['sign', 74], ['skier', 44],
+  for (const [type, height] of [['rock', 26], ['tree', 84], ['sign', 74], ['skier', 44], ['hotdog', 55], ['cheer', 56],
     ['groomer', 74], ['mammoth', 77], ['tower', 149]]) {
     for (const mode of ['tap', 'high', 'wide']) {
       isolate(realRuns[0]);
+      const beforeTops = topCount;
       const o = { type, x: x + (mode === 'wide' ? 102 : 0), z: 50, bank: 1 };
       if (type === 'mammoth') herd.push(o);
       else objects.push(o);
@@ -232,13 +234,20 @@
       air = (height + (mode === 'high' ? 42 : 0)) / airScale;
       az = -18;
       points = 500;
-      for (let i = 0; i < 20 && world < 90; i++) update(0.02);
+      let tapWorld;
+      for (let i = 0; i < 20 && world < 90; i++) {
+        update(0.02);
+        if (o.used && tapWorld === undefined) tapWorld = world;
+      }
       check(!crashes && speed > 0 && !inv && air && points === 500, type + ' disrupted jump ' + mode);
       check(!!o.used === (mode === 'tap') && Number.isFinite(stompTime) === !!o.used, type + ' ' + mode);
       const bonus = mode === 'tap' ? 200 : 0;
-      check(Math.abs(score - world * 0.035 - bonus) < 0.01, type + ' tap score ' + mode);
+      const collected = Number(type === 'cheer' && mode === 'tap');
+      check(topCount === beforeTops + collected && followers.length === collected, type + ' pickup ' + mode);
+      const boostedDistance = collected ? (world - tapWorld) * 0.0035 : 0;
+      check(Math.abs(score - world * 0.035 - boostedDistance - bonus) < 0.01, type + ' tap score ' + mode);
       if (mode !== 'tap') continue;
-      if (['tree', 'skier', 'mammoth'].includes(type)) check(o.hit?.time === stompTime, type + ' tap reaction');
+      if (['tree', 'skier', 'hotdog', 'cheer', 'mammoth'].includes(type)) check(o.hit?.time === stompTime, type + ' tap reaction');
       const first = stompTime;
       draw();
       for (let i = 0; i < 100 && air; i++) update(0.02);
@@ -257,7 +266,7 @@
   // Ollie late enough that the old static height window would miss.
   // The tap must fire once on ascent, with the takeoff velocity intact.
   for (const route of realRuns) {
-    for (const [type, lead] of [['skier', 0.12], ['rock', 0.11], ['sign', 0.20], ['tree', 0.26]]) {
+    for (const [type, lead] of [['skier', 0.12], ['hotdog', 0.12], ['cheer', 0.12], ['rock', 0.11], ['sign', 0.20], ['tree', 0.26]]) {
       isolate(route);
       speed = route.max;
       const obstacle = add(lead * speed, x, type);
@@ -370,6 +379,7 @@
   }
   // Compare the same 13-route seed with V0.43. Extra skiers should
   // leave the number of park features and other obstacles stable.
+  const newGuests = { hotdog: 0, cheer: 0 };
   const random = Math.random;
   let seed = 3341, parkCount = 0, obstacleCount = 0, skierCount = 0;
   try {
@@ -385,12 +395,13 @@
           if (seen.has(o)) continue;
           seen.add(o);
           if (o.type === 'ramp' || o.type === 'grind') {
-            check(!objects.some(h => ['skier', 'rock', 'tree'].includes(h.type) &&
+            check(!objects.some(h => (isGuest(h) || ['rock', 'tree'].includes(h.type)) &&
               h.z < o.z && h.z > o.z - 120 && Math.abs(o.x - h.x) < 125), 'blocked feature entry');
             parkCount++;
           } else if (hazardSize[o.type]) {
             check(o.type !== 'tree' || Math.abs(o.x - center(o.z)) < width(o.z) / 2, 'solid forest tree');
-            obstacleCount++;
+            if (o.type in newGuests) newGuests[o.type]++;
+            else obstacleCount++;
             if (o.type === 'skier') skierCount++;
           }
         }
@@ -401,6 +412,7 @@
     Math.random = random;
   }
   check(Math.abs(parkCount / 907 - 1) < 0.02, 'park feature density ' + parkCount);
+  check(newGuests.hotdog > 250 && newGuests.cheer > 250, 'missing guest variety');
   check(skierCount > 515 * 1.20, 'skier density ' + skierCount);
   check(Math.abs((obstacleCount - skierCount) / (3634 - 515) - 1) < 0.02,
     'non-skier obstacle density ' + obstacleCount);
@@ -410,7 +422,7 @@
   for (const route of realRuns) {
     start(route);
     for (world = 0; world < route.finishZ; world += 950) populate();
-    const trailHazards = objects.filter(o => ['skier', 'rock', 'tree'].includes(o.type) &&
+    const trailHazards = objects.filter(o => (isGuest(o) || ['rock', 'tree'].includes(o.type)) &&
       Math.abs(o.x - center(o.z)) <= width(o.z) / 2);
     const pairs = objects.filter(o => o.type === 'ramp').map(ramp =>
       [ramp, objects.find(o => o.type === 'ring' && o.rampZ === ramp.z)]);
@@ -582,6 +594,68 @@
       check(Math.abs(vx) < 10 && speed > turningSpeed, 'release should straighten and accelerate');
     }
   }
+  // No invisible pickups if a new sprite strip couldn't load.
+  const followerPose = alpine.get('follow3');
+  alpine.delete('follow3');
+  start(flat);
+  world = 9000;
+  populate();
+  check(!objects.some(o => o.type === 'cheer') && objects.some(o => o.type === 'hotdog'), 'guest fallback');
+  alpine.set('follow3', followerPose);
+
+  // Ground impact, then a second pickup in the air. The tap that
+  // recruits a follower pays at the previous rate. No duplicate guests.
+  isolate(flat);
+  const beforeTops = topCount;
+  const fan = add(42, x + 10, 'cheer');
+  update(0.02);
+  check(crashes === 1 && topCount === beforeTops + 1 && followers[0] === fan &&
+    !objects.includes(fan) && scoreMultiplier() === 1.1, 'ground recruitment');
+  // Verify the same top draws at the impact, in flight and in the badge.
+  const paintTop = drawTop;
+  const tops = [];
+  drawTop = (...args) => { tops.push(args); paintTop(...args); };
+  drawCollection();
+  for (let i = 0; i < 20; i++) update(0.02);
+  drawCollection();
+  drawTop = paintTop;
+  check(tops.length === 4 && tops[1][1] > tops[3][1] && tops[3][1] > tops[0][1] &&
+    tops[3][2] > tops[1][2], 'missing flying top');
+  hitObstacle(fan, true);
+  check(topCount === beforeTops + 1 && !tapCount, 'double pickup');
+  for (let i = 0; i < 60; i++) update(0.02);
+  const aheadOfFan = world - fan.z;
+  input = -0.6;
+  const oldWorld = world, oldScore = score;
+  for (let i = 0; i < 18; i++) update(0.02);
+  check(Math.abs(aheadOfFan - (world - fan.z)) < 1e-6 && fan.x > x && aheadOfFan > 60, 'formation drift');
+  check(Math.abs(score - oldScore - (world - oldWorld) * 0.035 * 1.1) < 0.001, 'distance bonus');
+  jump();
+  const second = add(world + 35, x - 5, 'cheer');
+  update(0.02);
+  check(air && crashes === 1 && tapCount === 1 && toast.includes('+220') &&
+    topCount === beforeTops + 2 && followers.length === 2 && scoreMultiplier() === 1.2, 'second recruitment');
+  points = 500;
+  const tapScore = score, tapZ = world;
+  for (let i = 0; i < 70; i++) update(0.02);
+  check(!air && landings === 1 && Math.abs(score - tapScore - (world - tapZ) * 0.035 * 1.2 - 750) < 0.01,
+    'multiplied landing');
+  check(second.x < x && fan.x > x && second.z === fan.z, 'lost follower spacing');
+  const railBonus = add(world, x, 'grind', { kind: 'rail' });
+  startGrind(railBonus);
+  for (let i = 0; i < 30; i++) update(0.02);
+  check(railBonus.earned === 540, 'multiplied rail');
+  chase = true;
+  gap = 200;
+  babyX = fan.x;
+  updateMeals(0);
+  check(snack?.target === fan, 'missed follower');
+  updateMeals(gripAt);
+  check(fan.eaten && followers.length === 1 && followers[0] === second && scoreMultiplier() === 1.1 &&
+    topCount === beforeTops + 2 && skierMeals === 1, 'lost follower accounting');
+  isolate(flat);
+  check(!followers.length && scoreMultiplier() === 1 && topCount === beforeTops + 2, 'run reset');
+
   // The forest slows a grounded board quickly on both sides. Keep enough
   // edge control to return to the groomed trail and regain cruising speed.
   for (const side of [-1, 1]) {
@@ -836,14 +910,23 @@
     }
   }
   // Place the skier's center relative to Babyzilla's bow tie.
-  function stageGrab(dx, dy) {
+  function stageGrab(dx, dy, type = 'skier') {
     isolate(realRuns[0]);
     chase = true;
     gap = 380;
     world = 600;
-    add(world + babyY() + dy + 14 - P, babyX + dx, 'skier');
+    add(world + babyY() + dy + 14 - P, babyX + dx, type);
     updateMeals(0);
     return objects[0];
+  }
+  for (const type of ['hotdog', 'cheer']) {
+    const before = topCount;
+    const guest = stageGrab(-96, 30, type);
+    check(snack?.target === guest && !guest.eaten, type + ' missed reach');
+    updateMeals(gripAt);
+    check(guest.eaten && skierMeals === 1 && snack.grip.image && !followers.length && topCount === before,
+      type + ' meal accounting');
+    draw();
   }
   for (const [dx, dy] of [[148, 0], [-148, 0], [126, -75], [10, -130]]) {
     const skier = stageGrab(dx, dy);
@@ -978,5 +1061,5 @@
   check(skierMeals === 1 && mammothMeals === 1, 'one of each meal');
   finish(false);
   check($('resultStats').children.length === 8, 'missing stats');
-  return { routes: realRuns.length, boards: $('boardRoute').length, parkCount, obstacleCount, skierCount, skierMeals, mammothMeals };
+  return { routes: realRuns.length, boards: $('boardRoute').length, parkCount, obstacleCount, newGuests, skierCount, skierMeals, mammothMeals };
 };

@@ -325,7 +325,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
     ev("start(realRuns[0]); score=1100; d=100; caught=true; finish(false)")
     page.wait_for_timeout(10)
     ev("start(realRuns[0]); score=500; d=200; rings=3; finish(false); finish(false)")
+    collected = ev("topCount")
+    assert collected > 0
     page.reload()
+    assert ev("topCount") == collected and ev("followers.length === 0 && scoreMultiplier() === 1")
     page.tap("#menuScores")
     assert page.input_value("#riderName") == "Snow Cat"
     page.select_option("#boardRoute", value="Holiday")

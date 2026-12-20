@@ -1,5 +1,11 @@
 # Changelog
 
+## V0.47 — More company on the slopes
+
+- Look for hot dogs learning to snowboard and adult skiers cheering in pink bikinis. Each has new riding and wipeout animations. Both can be tapped, crashed into or grabbed by Babyzilla.
+- Bump or tap a cheering skier to send her top flying into the collection badge. She gets up wearing pink stars and follows the rider.
+- Each active follower adds 0.1× to future points. Babyzilla can grab followers within reach. Your collected tops stay on this device between runs.
+
 ## V0.46 — Babyzilla keeps pace in the trees
 
 - Only the rider slows down in the trees on either side of the trail. Babyzilla keeps her entry speed until the rider returns to the groomed snow.

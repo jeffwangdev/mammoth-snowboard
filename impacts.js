@@ -63,7 +63,7 @@ function hitObstacle(o, stomp = false, topHeight = 0) {
   if (o.used || o.eaten) return;
   o.used = true;
   const side = Math.sign(o.x - x) || Math.sign(edge) || 1;
-  if (o.type === 'skier') {
+  if (isGuest(o)) {
     // Blend the approach velocity with the side of contact. A centered
     // downhill hit sends the skier straight ahead, with no arbitrary bias.
     const lateral = air ? heldAirInput() * airSteerSpeed : vx;
@@ -84,15 +84,22 @@ function hitObstacle(o, stomp = false, topHeight = 0) {
   if (stomp) {
     // Bank each contact immediately, outside the landing multiplier.
     tapCount++;
-    score += barrelTapPoints;
+    const payout = Math.round(barrelTapPoints * scoreMultiplier());
+    score += payout;
     const label = tapCount === 1 ? 'BARREL TAP' : 'BARREL TAP #' + tapCount;
-    msg(label + ' +' + barrelTapPoints);
+    msg(label + ' +' + payout);
     // Restart the pop on every new contact, even during the previous tap.
     stompTime = rideTime;
     // Tuck the board up to meet an early contact. The jump arc stays intact.
     stompLift = clamp(topHeight - air * airScale - tapDepth, 0, 28);
     az = Math.max(az, 48);
   } else crash();
+  // The tap itself pays at the existing rate. Future points use the new one.
+  if (o.type === 'cheer') {
+    o.hit.screenX = o.x - x;
+    o.hit.screenY = o.z - world - 28;
+    collectTop(o);
+  }
 }
 
 function slideSkier(o) {
@@ -111,9 +118,16 @@ function drawAngrySkier(o) {
   oval(4, 4, 19 + 13 * down, 6 + 9 * down, '#709cb877');
   g.save();
   g.translate(0, -14 + down * 14);
-  // Rotate the prone pose in the snow plane so the helmet leads the slide.
-  g.rotate(-angle * down);
-  if (sheet && age < skierFallTime) {
+  // The seated skid keeps her face upright. The boarder kicks the
+  // board up and lands flat, with his head leading the slide.
+  g.rotate(-angle * down * (o.type === 'cheer' ? 0.25 : 1));
+  if (o.type === 'cheer') {
+    const pose = age >= skierFallTime ? guestArt(o) : alpine.get(down > 0.46 ? 'follow3' : 'follow2');
+    g.drawImage(pose || image, -39, -45 + down * 9, 78, 78);
+  } else if (o.type === 'hotdog') {
+    const pose = age >= skierFallTime ? guestArt(o) : alpine.get(down > 0.66 ? 'hotdog3' : 'hotdog2');
+    g.drawImage(pose || image, -39, -48 + down * 8, 78, 78);
+  } else if (sheet && age < skierFallTime) {
     const frame = down < 0.14 ? 0 : down < 0.45 ? 1 : down < 0.84 ? 2 : 3;
     const size = [72, 76, 78, 78][frame];
     g.drawImage(sheet, frame % 2 * 384, Math.floor(frame / 2) * 384, 384, 384,
@@ -126,7 +140,8 @@ function drawAngrySkier(o) {
   // An angry comic balloon sticks with the skier as they get back up.
   g.globalAlpha = clamp(Math.min((age - 0.3) * 14, (1.65 - age) * 5), 0, 1);
   const shake = reducedFX.matches ? 0 : Math.sin(55 * age) * 2;
-  g.translate(side * 18 + shake, -73 + 18 * down);
+  const rise = o.type === 'skier' ? 73 : 91;
+  g.translate(side * 18 + shake, -rise + 18 * down);
   g.lineJoin = 'round';
   const red = '#c12839';
   g.fillStyle = red;

@@ -24,7 +24,7 @@ function recapStats(run) {
     ['Clean landings', run.landings],
     ['Rings', run.rings],
     ['Wipeouts', run.wipeouts],
-    ['Skiers eaten', run.skierMeals],
+    ['Skiers & riders eaten', run.skierMeals],
     ['Mammoths eaten', run.mammothMeals],
   ];
 }

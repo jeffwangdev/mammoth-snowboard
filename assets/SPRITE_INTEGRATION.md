@@ -61,3 +61,11 @@ GPT Image generated the skier fall from alpine/skier.png and the board tap from 
 GPT Image used alpine/center.png, seated.png, chair.png and cabin.png as references for the occupied chair and Panorama gondola. The transparent ride-chair.webp and ride-cabin.webp frames are 520 pixels tall. Their grips sit about 7% down from the top. The ride starts with Adam seated. The original empty chair and cabin return on a second cable. The CSS clips the short wire embedded in cabin.png on the return trip. The 1800 × 600 ride-sierra.webp panorama moves more slowly than the foreground pine trees. Missing lift frames skip the ride.
 
 The dropped cans are drawn in impacts.js with a silver body, pull tab and red stripe to match Adam's handheld can. Their height and rotation use the run clock.
+
+## V0.47
+
+GPT Image used alpine/skier.png and center.png for the hot dog and cheering skier. The follower sheet uses the adult skier artwork as its character reference. The WebP strips in assets/alpine have transparent 256-pixel cells. directional.js decodes each strip into separate canvases for drawing, alpha masks and grabs. Missing strips fall back to ordinary skier spawns.
+
+- hotdog.webp has two wobbles, a board kick, a sprawl and the neutral riding pose.
+- cheer.webp has three cheering poses. The animation plays 0, 1, 2, 1.
+- follow.webp has left and right carves with pink star pasties, a surprised upright pose and an upright seated skid. Keep the head above the skis during the skid. crowd.js draws the flying top and collection badge.

@@ -196,6 +196,7 @@ function start(t) {
   objects = [];
   tracks = [];
   droppedBeers = [];
+  followers = [];
   snow = [];
   clear();
   $('menu').hidden = true;
@@ -248,7 +249,7 @@ function populate() {
         continue;
       }
       // A bend may put the approach behind a hazard in the same lane.
-      if (objects.some(o => (o.type === 'tree' || o.type === 'rock' || o.type === 'skier') &&
+      if (objects.some(o => (o.type === 'tree' || o.type === 'rock' || isGuest(o)) &&
         next - o.z < 120 && Math.abs(o.x - xx) < 125)) {
         next += 50;
         continue;
@@ -265,9 +266,13 @@ function populate() {
       const type = k < 0.40 ? 'skier' : (k < 0.70 && r.name !== 'Holiday') ? 'rock' : 'tree';
       const side = k < 0.2 || (k >= 0.4 && k < 0.7) ? -1 : 1;
       add(next, cc + side * rnd(ww * 0.30, ww * 0.68), type);
-      // Every third hazard has another skier on the opposite bank.
-      // Both stay outside the central line and share the same runout checks.
-      if (parkSlot % 6 === 1) add(next, cc - side * rnd(ww * 0.34, ww * 0.62), 'skier');
+      // Keep the existing extra skiers. Fill the other opposite lanes
+      // without moving park slots or putting anyone on the centerline.
+      const guest = ['skier', 'hotdog', 'cheer'][Math.floor(parkSlot / 2) % 3];
+      const offset = guest === 'skier' ? rnd(ww * 0.34, ww * 0.62) : 134 + k * 64;
+      const ready = guest === 'hotdog' ? alpine.has('hotdog4')
+        : guest === 'skier' || (alpine.has('cheer2') && alpine.has('follow3'));
+      add(next, cc - side * offset, ready ? guest : 'skier');
       next += r.gap * rnd(0.22, 0.30);
     }
     parkSlot++;
@@ -307,7 +312,11 @@ function jump(profile) {
 function scoreGrind(o) {
   const profile = parkRails[o.kind];
   const progress = clamp((world - o.z) / profile.length, 0, 1);
-  const earned = Math.floor(profile.points * progress);
+  const base = Math.floor(profile.points * progress);
+  // Each stretch uses the multiplier in effect as the rider covers it.
+  o.paidTenths += (base - o.basePoints) * scoreTenths();
+  o.basePoints = base;
+  const earned = Math.floor(o.paidTenths / 10);
   score += earned - o.earned;
   o.earned = earned;
   return { progress, earned };
@@ -319,7 +328,7 @@ function startGrind(o) {
   if (air || inv > 0 || grinding || Math.abs(x - o.x) > profile.half + 14) return;
   o.used = true;
   grinding = o;
-  o.earned = 0;
+  o.earned = o.basePoints = o.paidTenths = 0;
   scoreGrind(o);
   grindExitUntil = 0;
   vx = edge = 0;
@@ -370,6 +379,8 @@ const hazardSize = {
   tree: [33, 13],
   rock: [24, 12],
   skier: [17, 14],
+  hotdog: [23, 14],
+  cheer: [15, 14],
   mammoth: [40, 19],
   tower: [15, 10],
   sign: [47, 10],
@@ -381,6 +392,8 @@ const contactRects = {
   sign: [-56, -112 * 0.89, 112, 112],
   tower: [-80, -157, 160, 160],
   skier: [-39, -53, 78, 78],
+  hotdog: [-43, -69, 86, 86],
+  cheer: [-39, -59, 78, 78],
   mammoth: [-50, -89, 100, 100],
 };
 const masks = new WeakMap();
@@ -438,7 +451,7 @@ function overlapMasks(rider, obstacle, dx, dz) {
 const tapDepth = 28, tapAbove = 16, tapSide = 25;
 const topSurfaces = {
   rock: [29, 15], sign: [79, 40], groomer: [76, 32], tower: [150, 21],
-  tree: [0, 10], skier: [47, 9], mammoth: [76, 31],
+  tree: [0, 10], skier: [47, 9], hotdog: [62, 11], cheer: [56, 10], mammoth: [76, 31],
 };
 
 function treeHeight(o) {
@@ -459,7 +472,10 @@ function boardTapHeight(o) {
     dx = pose.x - W / 2;
     height += pose.jump;
   } else if (o.type === 'tree') height = treeHeight(o) * 0.8;
-  else if (o.type === 'skier') {
+  else if (o.type === 'hotdog') {
+    if (image === alpine.get('hotdog0')) dx += 13;
+    if (image === alpine.get('hotdog1')) dx -= 13;
+  } else if (o.type === 'skier') {
     if (image === alpine.get('skierL')) dx += 13;
     if (image === alpine.get('skierR')) dx -= 13;
   }
@@ -500,7 +516,7 @@ function touchesHazard(o) {
   if (rect && !air) {
     const rider = riderStance(edge);
     const body = rider.image && spriteMask(rider.image, riderRect, rider.angle);
-    const hazard = spriteMask(image, rect, 0, o.bank === 1);
+    const hazard = spriteMask(image, rect, 0, pose && o.bank === 1);
     if (body && hazard)
       return overlapMasks(body, hazard, Math.round(dx), Math.round(dz - (pose?.jump || 0)));
   }
@@ -536,6 +552,7 @@ function checkDeck(o, previousWorld, previousAir) {
 }
 
 function obstacleArt(o) {
+  if (o.type === 'hotdog' || o.type === 'cheer') return guestArt(o);
   if (o.type === 'tree') return alpine.get('fir');
   if (o.type === 'skier') {
     if (o.hit) return o.hit.image;
@@ -548,7 +565,9 @@ function obstacleArt(o) {
 // A skier can drift after nearby landmarks have chosen their lanes.
 // Leave room for the extended ski pole on the leaning poses.
 function moveSkier(skier, dt) {
-  const tx = skier.x + Math.sin(world / 200 + skier.z) * dt * 25;
+  const drift = skier.type === 'hotdog' ? Math.sin(rideTime * 4 + skier.z * 0.04) * 64
+    : Math.sin(world / 200 + skier.z) * (skier.type === 'cheer' ? 14 : 25);
+  const tx = skier.x + drift * dt;
   for (const o of objects) {
     if (o.type !== 'tower' && o.type !== 'sign') continue;
     const dz = o.z - skier.z;
@@ -623,8 +642,9 @@ function update(dt) {
     msg('DADDY! THE BABY IS COMING!');
   }
   if (chase && updateChase(dt, off)) return;
+  updateFollowers();
   updateMeals(dt);
-  score += speed * dt * (off ? 0.012 : 0.035);
+  score += speed * dt * (off ? 0.012 : 0.035) * scoreMultiplier();
   if (r.station && before < r.station && d >= r.station && x < stationExit() && !air) {
     stoppedAtLodge = true;
     d = r.station;
@@ -647,9 +667,10 @@ function update(dt) {
       else if (points) {
         const p = Math.floor(points * (points > 350 ? 1.25 : 1));
         const combo = grindTrick && (goal || flipGoal) ? grindTrickBonus : 0;
-        score += p + combo;
+        const payout = Math.floor((p + combo) * scoreTenths() / 10);
+        score += payout;
         landings++;
-        msg(combo ? 'GRIND COMBO +' + (p + combo) : 'CLEAN LANDING +' + p);
+        msg((combo ? 'GRIND COMBO +' : 'CLEAN LANDING +') + payout);
       }
       grindTrick = false;
       spin = goal = points = grab = flip = flipGoal = 0;
@@ -665,7 +686,7 @@ function update(dt) {
   placeTowers();
   for (let o of objects) {
     if (o.eaten) continue;
-    if (o.type === 'skier') {
+    if (isGuest(o)) {
       if (o.hit) slideSkier(o);
       else moveSkier(o, dt);
     }
@@ -691,7 +712,7 @@ function update(dt) {
     } else checkHazard(o);
   }
   for (const o of herd) checkHazard(o);
-  objects = objects.filter((o) => o.z - world > -P - 110);
+  objects = objects.filter(o => !(o.type === 'cheer' && o.hit) && o.z - world > -P - 110);
   if (droppedBeers.length) {
     for (const can of droppedBeers) tumbleBeer(can);
     droppedBeers = droppedBeers.filter(can => can.z - world > -P - 110);
@@ -825,15 +846,17 @@ function obj(o) {
       break;
     case 'sign':
     case 'tower':
+    case 'hotdog':
+    case 'cheer':
     case 'skier': {
-      if (o.type === 'skier' && o.hit) {
+      if (o.hit && isGuest(o)) {
         drawAngrySkier(o);
         break;
       }
       const image = obstacleArt(o);
       if (!image) break;
       if (o.type === 'tower') oval(5, 2, 23, 7, '#799aae99');
-      else if (o.type === 'skier') oval(4, 4, 19, 6, '#8fb5cc77');
+      else if (isGuest(o)) oval(4, 4, 19, 6, '#8fb5cc77');
       else oval(0, 0, 112 * 0.37, 8, '#7398b655');
       g.drawImage(image, ...contactRects[o.type]);
       break;
@@ -1057,8 +1080,10 @@ function placeLandmarks() {
     if (atStation(z) || z > r.finishZ - 180) continue;
     const sign = (z - 180) % (2 * crossingInterval) === 0;
     const preferred = sign ? -1 : 1;
-    for (const side of [preferred, -preferred]) {
-      const tx = center(z) + side * 233;
+    // A pair of guests can fill both regular sites. Try a wider shoulder
+    // before dropping the landmark, with the same clearance checks.
+    for (const offset of [233, -233, 350, -350]) {
+      const tx = center(z) + preferred * offset;
       if (objects.some((o) => nearParkOrObject(o, z, tx, 120, 96))) continue;
       add(z, tx, sign ? 'sign' : 'groomer');
       break;
@@ -1151,7 +1176,7 @@ function draw() {
   if (air && state !== 'catch') riderShadow();
   const pursuing = chase && state !== 'catch';
   const feetY = pursuing ? babyFeetY() : Infinity;
-  const sorted = objects.concat(herd, droppedBeers).sort((a, b) => a.z - b.z);
+  const sorted = objects.concat(herd, droppedBeers, followers).sort((a, b) => a.z - b.z);
   drawCrossings('back');
   // A struck obstacle stays behind the tumbling rider. Clear it visually
   // on jumps too, even while the board is still approaching its base.
@@ -1189,6 +1214,7 @@ function draw() {
   g.save();
   g.scale(W / hudWidth, W / hudWidth);
   drawRouteMap();
+  drawCollection();
   box(15, 12, 570, 5, '#a5c6d7');
   box(15, 12, 570 * clamp(d / r.len, 0, 1), 5, '#268c88');
   if (r.station) box(12 + (570 * r.station) / r.len, 8, 6, 13, '#d85d29');
