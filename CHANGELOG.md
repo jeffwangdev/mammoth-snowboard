@@ -1,5 +1,10 @@
 # Changelog
 
+## V0.48 — Barrel tap rewards
+
+- Only a barrel tap on a cheering skier collects a top, recruits her and adds 0.1× to the multiplier.
+- A normal collision still sends the top flying. It lands on the snow and the skier stays behind.
+
 ## V0.47 — More company on the slopes
 
 - Look for hot dogs learning to snowboard and adult skiers cheering in pink bikinis. Each has new riding and wipeout animations. Both can be tapped, crashed into or grabbed by Babyzilla.

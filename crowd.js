@@ -35,7 +35,13 @@ function scoreMultiplier() {
   return scoreTenths() / 10;
 }
 
+function isFollower(o) {
+  return o.type === 'cheer' && o.slot !== undefined;
+}
+
 function collectTop(o) {
+  o.hit.screenX = o.x - x;
+  o.hit.screenY = o.z - world - 28;
   topCount++;
   try {
     localStorage.setItem(topKey, String(topCount));

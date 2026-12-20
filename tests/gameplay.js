@@ -603,17 +603,38 @@
   check(!objects.some(o => o.type === 'cheer') && objects.some(o => o.type === 'hotdog'), 'guest fallback');
   alpine.set('follow3', followerPose);
 
-  // Ground impact, then a second pickup in the air. The tap that
-  // recruits a follower pays at the previous rate. No duplicate guests.
+  // Ground hits still animate, but the top stays on the slope and the
+  // skier stays in the obstacle list. Only a fresh barrel tap recruits.
   isolate(flat);
   const beforeTops = topCount;
-  const fan = add(42, x + 10, 'cheer');
+  const savedTops = localStorage.getItem(topKey);
+  const missed = add(42, x + 10, 'cheer');
   update(0.02);
-  check(crashes === 1 && topCount === beforeTops + 1 && followers[0] === fan &&
-    !objects.includes(fan) && scoreMultiplier() === 1.1, 'ground recruitment');
-  // Verify the same top draws at the impact, in flight and in the badge.
+  check(crashes === 1 && missed.hit && objects.includes(missed), 'missing ground wipeout');
   const paintTop = drawTop;
   const tops = [];
+  drawTop = (...args) => { tops.push(args); paintTop(...args); };
+  obj(missed);
+  for (let i = 0; i < 20; i++) update(0.02);
+  obj(missed);
+  drawCollection();
+  drawTop = paintTop;
+  check(tops.length === 3 && tops[1][1] < tops[0][1] && tops[1][2] > tops[0][2],
+    'missing crash animation or extra top flying to badge');
+  hitObstacle(missed, true);
+  for (let i = 0; i < 60; i++) update(0.02);
+  check(topCount === beforeTops && localStorage.getItem(topKey) === savedTops &&
+    !followers.length && scoreMultiplier() === 1 && !tapCount, 'ground pickup');
+  check(missed.z < world && objects.includes(missed), 'crashed skier followed the rider');
+
+  jump();
+  const fan = add(world + 35, x + 10, 'cheer');
+  update(0.02);
+  check(air && crashes === 1 && tapCount === 1 && toast.includes('+200') &&
+    topCount === beforeTops + 1 && followers[0] === fan && !objects.includes(fan) &&
+    scoreMultiplier() === 1.1, 'first tap recruitment');
+  // Verify the collected top flies to the badge.
+  tops.length = 0;
   drawTop = (...args) => { tops.push(args); paintTop(...args); };
   drawCollection();
   for (let i = 0; i < 20; i++) update(0.02);
@@ -622,7 +643,7 @@
   check(tops.length === 4 && tops[1][1] > tops[3][1] && tops[3][1] > tops[0][1] &&
     tops[3][2] > tops[1][2], 'missing flying top');
   hitObstacle(fan, true);
-  check(topCount === beforeTops + 1 && !tapCount, 'double pickup');
+  check(topCount === beforeTops + 1 && tapCount === 1, 'double pickup');
   for (let i = 0; i < 60; i++) update(0.02);
   const aheadOfFan = world - fan.z;
   input = -0.6;

@@ -87,7 +87,7 @@ function updateMeals(dt) {
         if (target.type === 'mammoth') mammothMeals++;
         else {
           skierMeals++;
-          if (target.type === 'cheer' && target.hit) followers = followers.filter(o => o !== target);
+          if (isFollower(target)) followers = followers.filter(o => o !== target);
         }
       } else snack = null;
     }

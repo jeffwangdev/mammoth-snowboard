@@ -93,13 +93,9 @@ function hitObstacle(o, stomp = false, topHeight = 0) {
     // Tuck the board up to meet an early contact. The jump arc stays intact.
     stompLift = clamp(topHeight - air * airScale - tapDepth, 0, 28);
     az = Math.max(az, 48);
+    // Pay the tap at the existing rate before recruiting the skier.
+    if (o.type === 'cheer') collectTop(o);
   } else crash();
-  // The tap itself pays at the existing rate. Future points use the new one.
-  if (o.type === 'cheer') {
-    o.hit.screenX = o.x - x;
-    o.hit.screenY = o.z - world - 28;
-    collectTop(o);
-  }
 }
 
 function slideSkier(o) {
@@ -136,6 +132,13 @@ function drawAngrySkier(o) {
     g.drawImage(image, -39, -39, 78, 78);
   }
   g.restore();
+  if (o.type === 'cheer' && !isFollower(o) && !reducedFX.matches) {
+    // A crash sends the top out onto the snow, away from the collection badge.
+    const t = Math.min(1, age / skierFallTime);
+    const arc = 4 * t * (1 - t);
+    drawTop(o.hit.startX - o.x + side * 166 * t, o.hit.startZ - o.z - 28 + 44 * t - 145 * arc,
+      0.55 + 0.72 * arc, side * t * Math.PI * 2.2);
+  }
   if (age < 0.3 || age >= 1.65) return;
   // An angry comic balloon sticks with the skier as they get back up.
   g.globalAlpha = clamp(Math.min((age - 0.3) * 14, (1.65 - age) * 5), 0, 1);

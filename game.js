@@ -712,7 +712,7 @@ function update(dt) {
     } else checkHazard(o);
   }
   for (const o of herd) checkHazard(o);
-  objects = objects.filter(o => !(o.type === 'cheer' && o.hit) && o.z - world > -P - 110);
+  objects = objects.filter(o => !isFollower(o) && o.z - world > -P - 110);
   if (droppedBeers.length) {
     for (const can of droppedBeers) tumbleBeer(can);
     droppedBeers = droppedBeers.filter(can => can.z - world > -P - 110);
